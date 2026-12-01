@@ -15,11 +15,12 @@ QUÉ TIENE
   MOVIMIENTOS  los 10 movimientos del arquero, copiados del programa de
                PARTIDO 0.1103 (con MIRAR ANTES DE SALIR): cambia sus
                números SIN recargar el robot y dice si salió derecho
-               (con gráfico). Se pueden probar SIN CABLE. (2026-11-12) El
-               6 es el DESPEJE VIEJO: el de la 0921k (rampa en cada motor,
-               enderezarse antes de volver, vuelta a 80) NO está acá. El
-               9 ATAJAR termina en ese mismo despeje viejo (y MIRA: la
-               0921k no mira).
+               (con gráfico). Se pueden probar SIN CABLE. (2026-11-24) El
+               6 es EL DESPEJE DEL PARTIDO DE HOY (la 0921k: rampa en cada
+               motor, espera a quedar plano, se endereza antes de volver,
+               vuelta a 100 hasta la línea, empujoncito con 3 cm más). El
+               9 ATAJAR sigue terminando en el despeje VIEJO de la 0.1103
+               (y MIRA: la 0921k no mira).
   CANCHA       preparar una cancha nueva SIN internet: la línea, el ancho,
                el fondo, la cámara, cuánto sale el despeje y los signos.
                Da la línea exacta para copiar al PANEL DE CONTROL y anota
@@ -28,7 +29,8 @@ QUÉ TIENE
                (funciona\partido-0921, la 0921k desde el 12/11: la 0921i +
                el despeje de la estrategia 2 (la 0921j: 160 / 666, rampa en
                cada motor, se endereza antes de volver, vuelta a 80) + LA
-               BARRIDA en vez de la patrulla (grupo 5) + 3 cm más de
+               BARRIDA en vez de la patrulla (grupo 5; desde el 13/11, ida
+               y vuelta de cada lado: 12 paradas) + 3 cm más de
                empujoncito después del despeje. La 0921j, la 0921i y la 0921g
                se entienden como VERSIÓN ANTERIOR): arriba
                lo de cada cancha (los sensores, el tamaño), abajo lo demás. Se cambian, se
@@ -311,6 +313,12 @@ ORDEN_INTERRUPTORES = ("volverAlMedioEnElLateral", "patrullarSinPelota", "patrul
 #   + LA BARRIDA en vez de la patrulla (barridaActivada; patrullarSinPelota
 #     quedó en false) + MS_EXTRA_EMPUJON_DESPEJE (3 cm más, solo después del
 #     despeje).
+# (2026-11-13) Sigue siendo la 0921k (VERSION_PARTIDO no cambió), con dos cosas
+# del 13/11: la barrida IDA Y VUELTA de cada lado (PASOS_BARRIDA, cambiado A
+# MANO: ver PASOS_BARRIDA_0921K) y valores guardados con el tablero (sello
+# 20261113-095418: GRADOS_PASO_BARRIDA 20, GRADOS_MAX_BARRIDA 60,
+# potenciaDespeje 200, msAdelante 533). Los de FÁBRICA de la tabla NO cambian
+# (15 / 45 / 160 / 666): lo de hoy es "cambiado con el tablero", con su sello.
 # (2026-11-09, a la tarde) Ojo: a la mañana del 09/11 hubo OTRA "0921i" (con
 # la patrulla por la línea PRENDIDA y 15000) que se cambió sin cambiarle el
 # nombre. La 0921i que vale es la de ebb5518 (respaldos/partido-0921i).
@@ -644,25 +652,22 @@ MOVIMIENTOS = [
          lugar="Lugar a los DOS costados.",
          numeros=["pwmMaxLateral", "msCostado", "LADO_TRASERA", "KP_RUMBO", "KI_RUMBO",
                   "MAX_CORRECCION_RUMBO", "RAMPA_MOV_PASO"]),
-    # (2026-11-12) Es el despeje VIEJO (el de la 0.1103, MÁS viejo que la 0921i),
-    # y se dice: el de la 0921k (la de jugar) es otro. Se decidió NO copiarlo a
-    # tablero.ino la víspera del partido (código que mueve el robot sin probar
-    # y un cambio del contrato por el cable): DISENO 16.12. (Revisión: NO es
-    # "como la 0921i": la 0921i espera a quedar plano, vuelve con rampa y corta
-    # a los 1500; este frena 400 ms, vuelve de un tirón y corta a los 1200.)
-    dict(n=6, nombre="DESPEJE", tipo="despeje", boton="6   DESPEJE VIEJO",
-         titulo="6 · DESPEJE VIEJO derecho (el de la 0.1103, sin pelota): NO es el de la 0921k",
-         que_hace="⚠ Es el despeje VIEJO, copia de la 0.1103 (MÁS viejo que la 0921i): ida con la rampa general, "
-                  "freno, y la vuelta a potenciaRetroceso (110) arranca de un tirón (sin rampa), sin esperar a "
-                  "quedar plano, y corta a los 1200 ms (la 0921i: 1500) aunque no vea la línea. Después se "
-                  "endereza y el empujoncito. Con los números del PARTIDO (666 a 160) la vuelta tarda ~1280 ms: "
-                  "puede cortar antes de la línea, y eso NO es umbralBlanco. El de la 0921k (la de jugar) es OTRO: "
-                  "rampa en cada motor, se endereza ANTES de volver, vuelve a potenciaVueltaDespeje (80) con tope "
-                  "2500 y el empujoncito tiene 3 cm más. Ese se prueba con el PARTIDO cargado, y se ajusta en la "
-                  "pestaña PARTIDO (grupo 3).",
-         lugar="Delante de la línea del área, como juega. Lugar adelante (~40 cm).",
-         numeros=["potenciaDespeje", "msAdelante", "frenarAntesDeVolver", "MS_ESPERA_ANTES_DE_VOLVER",
-                  "potenciaRetroceso", "msFreno", "empujonFinal", "potenciaEmpujon", "msEmpujonFinal",
+    # (2026-11-24) Es EL DESPEJE DEL PARTIDO DE HOY (la 0921k, sello 20261124-202558),
+    # copiado a tablero.ino con sus mismos números (pedido del equipo: "actualiza el
+    # tablero a este despeje"). Hasta el 24/11 era el VIEJO de la 0.1103 (DISENO
+    # 16.12); el 9 sigue con el VIEJO. Los números que el 6 tiene FIJOS están en
+    # DESPEJE_DEL_6 (abajo). DISENO 16.13.
+    dict(n=6, nombre="DESPEJE", tipo="despeje", boton="6   DESPEJE  (el de hoy)",
+         titulo="6 · DESPEJE derecho: el del PARTIDO DE HOY (0921k, sin pelota)",
+         que_hace="Es EL DESPEJE DEL PARTIDO DE HOY (la 0921k), copiado con sus mismos números: sale derecho a "
+                  "220 durante 533 ms con la rampa en cada motor (10 cada 15 ms), suelta, espera a quedar PLANO "
+                  "(hasta 800 ms), se endereza ANTES de volver (gira a 40), vuelve a 100 hasta la línea (tope 2500 "
+                  "ms), se endereza de nuevo (a 40) y hace el empujoncito (450 + 70 ms: 3 cm más). La ida (220 y 533 "
+                  "ms), la vuelta (100 y 2500) y los giros (40) están FIJOS en el robot: la tabla de acá no los "
+                  "cambia (potenciaDespeje y msAdelante de la tabla son los viejos y el 6 no los usa). Si el partido "
+                  "cambia su despeje, hay que copiarlo de nuevo a tablero.ino.",
+         lugar="Delante de la línea del área, como juega, SIN pelota adelante (el 6 no mira la cámara: va derecho). Lugar adelante (~60 cm).",
+         numeros=["msFreno", "empujonFinal", "potenciaEmpujon",
                   "KP_RUMBO", "KI_RUMBO", "MAX_CORRECCION_RUMBO"]),
     dict(n=7, nombre="UBICARSE", tipo="despeje", boton="7   UBICARSE  (arranque)",
          titulo="7 · UBICARSE (el arranque del partido)",
@@ -680,15 +685,16 @@ MOVIMIENTOS = [
          numeros=["kpLateral", "pwmMinLateral", "pwmMaxLateral", "ZONA_MUERTA_PELOTA",
                   "predecirTrayectoria", "msAnticipacionSeguir", "volverAlMedioEnElLateral",
                   "LADO_TRASERA", "msSeguir", "KP_RUMBO", "KI_RUMBO"]),
-    # (2026-11-12, revisión) Como el 6: es de la 0.1103 y su despeje es el VIEJO.
+    # (2026-11-12, revisión) Es de la 0.1103 y su despeje es el VIEJO (2026-11-24:
+    # el 6 ya NO; el 9 se dejó así a propósito, el equipo pidió solo el 6).
     # La 0921k no MIRA (no tiene medirAntesDeDespejar: "Volver a los números del
     # PARTIDO" no lo apaga) y sale derecho (despejeEnDiagonal = false).
     dict(n=9, nombre="ATAJAR", tipo="atajar", boton="9   ATAJAR  (despeje VIEJO)",
          titulo="9 · ATAJAR (seguir, MIRAR y despejar): el de la 0.1103, NO el de la 0921k",
          que_hace="⚠ Como la 0.1103, NO como la 0921k: la sigue, a distanciaParaMirar frena y MIRA (la 0921k "
                   "NO mira; para que acá no mire, medirAntesDeDespejar en 0) y sale a umbralCm (en diagonal con "
-                  "despejeEnDiagonal; la 0921k sale derecho). El despeje es el VIEJO, el mismo del 6: vuelve a 110 "
-                  "sin enderezarse antes. El de la 0921k se prueba con el PARTIDO cargado. Si no sale, reintenta. "
+                  "despejeEnDiagonal; la 0921k sale derecho). El despeje es el VIEJO (el de la 0.1103: vuelve a 110 "
+                  "sin enderezarse antes), NO el del 6: el despeje de hoy se prueba con el 6. Si no sale, reintenta. "
                   "Termina al primer despeje (o a los msSeguir). Ojo: si lo frenás con PARAR, el robot guarda ESTE "
                   "(NO_VALE) y el anterior ya no se puede pedir con r.",
          lugar="En su lugar de juego. Después de la cuenta, tirá la pelota hacia el arco.",
@@ -710,6 +716,17 @@ MOV_POR_NUMERO = {m["n"]: m for m in MOVIMIENTOS}
 MOV_POR_NOMBRE = {m["nombre"]: m for m in MOVIMIENTOS}
 # Los que no arrancan si un sensor de atrás ve blanco (DISENO 4.3, paso 4)
 MIRAN_LA_LINEA = (1, 2, 3, 4, 5, 8, 9)
+# (2026-11-24) Lo que MOVIMIENTOS 6 (el despeje de hoy) tiene FIJO en tablero.ino
+# (no está en #V): los números del partido 0921k. Los usan el robot de mentira y
+# los textos. Si cambian en tablero.ino, cambiarlos acá (la autoprueba lo controla).
+DESPEJE_DEL_6 = {"POTENCIA_DESPEJE_0921K": 220, "MS_ADELANTE_0921K": 533, "MS_EMPUJON_FINAL_0921K": 450,
+                 "MS_EXTRA_EMPUJON_DESPEJE": 70,
+                 "MS_PAUSA_MEDIO_0921K": 300, "MS_PLANO_SOSTENIDO": 100, "MS_MAX_ESPERA_PLANO": 800,
+                 "PASO_RAMPA_RUEDA": 10, "MS_RAMPA_RUEDA": 15, "MS_TOPE_ENDEREZAR": 3000,
+                 "MS_FRENO_ENDEREZADO": 150, "potenciaVueltaDespeje": 100, "MS_MAX_VUELTA_DESPEJE": 2500,
+                 "PWM_MIN_GIRO": 40, "PWM_MAX_GIRO": 40, "PWM_MIN_ACOMODO_0921K": 40, "PWM_MAX_ACOMODO_0921K": 40,
+                 "MS_TIMEOUT_ACOMODO_0921K": 5000}
+TOPE_DEL_6 = 35000          # topeDe(6) en tablero.ino: lo peor del despeje de hoy son ~30 s
 
 # El estado del giroscopio (BNO055, registro 0x39 = SYS_STATUS)
 ESTADOS_GIRO = {
@@ -1020,10 +1037,13 @@ TABLA_PARTIDO = (
     # AVANZADO › La barrida; y los SEGUROS del .ino (GRADOS_AL_REVES_BARRIDA,
     # MAX_VUELTAS_SIGNO_BARRIDA, GRADOS_MARGEN_BARRIDA, MAX_REINTENTOS_A_CERO_BARRIDA),
     # el signo (SIGNO_GIRO_BARRIDA = +1: se da vuelta SOLO si gira al revés) y
-    # el arreglo PASOS_BARRIDA {1, 2, 3, -1, -2, -3, 0} quedan fijos en el .ino.
+    # el arreglo PASOS_BARRIDA quedan fijos en el .ino. (2026-11-13) PASOS_BARRIDA
+    # es {1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0}: IDA Y VUELTA de cada lado, 12
+    # paradas por vuelta (antes {1, 2, 3, -1, -2, -3, 0}: 7). Ver PASOS_BARRIDA_0921K.
     ("barridaActivada", "bool", "b", "true", "", None, None, None, "barrida",
      "LA LLAVE DE LA BARRIDA (0921k: es la patrulla de HOY). Quieto esperando y sin ver la pelota "
-     "MS_SIN_PELOTA_PARA_BARRER, gira de a GRADOS_PASO_BARRIDA (+15, +30, +45, −15, −30, −45 y 0; + = derecha), "
+     "MS_SIN_PELOTA_PARA_BARRER, gira de a GRADOS_PASO_BARRIDA, IDA Y VUELTA de cada lado (13/11; con 20 y 60: +20, "
+     "+40, +60, +40, +20, 0, −20, −40, −60, −40, −20, 0; + = derecha: 12 paradas por vuelta), "
      "frenando y mirando en cada paso. Si la ve: vuelve a 0 grados, va DE COSTADO para ese lado hasta verla y la "
      "sigue como siempre (nunca despeja girado). Si en MS_TOPE_COSTADO_BARRIDA no la ve, vuelve lo mismo y espera. "
      "LED: dos destellos cortos por segundo.",
@@ -1054,28 +1074,32 @@ TABLA_PARTIDO = (
      "arranca).",
      "Gris si barridaConTresRuedas = SÍ (así viene) o sin barrida."),
     ("GRADOS_PASO_BARRIDA", "const float", "f", "15.0", "grados", 10, 30, 1, "barrida",
-     "Cuánto gira en cada paso. Los pasos son 3 para cada lado (fijos en el programa): con 15, +15, +30, +45, −15, "
-     "−30, −45 y 0.",
-     # (2026-11-12, revisión) NO "cada vuelta tarda demasiado → SUBIR" (lo dice el
-     # comentario del .ino, línea ~1252, y está mal): son siempre 7 paradas y,
-     # recortado a GRADOS_MAX_BARRIDA, gira lo mismo (con 15 o con 20: 180°).
+     "Cuánto gira en cada paso. Los pasos están fijos en el programa: 3 para un lado, IDA Y VUELTA hasta el 0, y lo "
+     "mismo para el otro (13/11). Con 20: +20, +40, +60, +40, +20, 0, −20, −40, −60, −40, −20, 0 (12 paradas; con "
+     "15, lo mismo con ±15, ±30 y ±45).",
+     # (2026-11-12, revisión) NO "cada vuelta tarda demasiado → SUBIR" (lo decía el
+     # comentario del .ino y estaba mal): siempre son las mismas paradas y,
+     # recortado a GRADOS_MAX_BARRIDA, gira lo mismo. (2026-11-13) Con la ida y
+     # vuelta son 12 paradas (eran 7) y gira 4 × GRADOS_MAX_BARRIDA por vuelta
+     # (con 20 y 60: 240°); el .ino ya dice lo mismo que acá.
      "La pelota se le escapa entre un paso y otro → BAJAR (10), pero barre solo hasta ±30 (sale la O23). Que cada "
-     "vuelta tarde menos NO es esto (siempre son 7 paradas y gira lo mismo): bajá MS_MIRAR_BARRIDA o subí "
+     "vuelta tarde menos NO es esto (siempre son 12 paradas y gira lo mismo): bajá MS_MIRAR_BARRIDA o subí "
      "PWM_BARRIDA_TRES.",
      "ATADO a GRADOS_MAX_BARRIDA: lo más que gira es 3 × esto (y nunca más que GRADOS_MAX_BARRIDA): con 10 barre "
-     "solo hasta ±30. Si 3 × esto pasa GRADOS_MAX_BARRIDA, el último paso se recorta (con 20: un saltito de 5°, "
-     "nota N5). Gris sin barrida."),
+     "solo hasta ±30. Si 3 × esto pasa GRADOS_MAX_BARRIDA, los pasos de la punta se recortan (con 20 y 45: de +40 a "
+     "+45 y vuelta a +40, saltitos de 5°, nota N5). Gris sin barrida."),
     ("GRADOS_MAX_BARRIDA", "const float", "f", "45.0", "grados", 15, 60, 5, "barrida",
      "Nunca gira más que esto para cada lado (aunque 3 × GRADOS_PASO_BARRIDA dé más). Si se pasa de esto + 15 (lo "
      "empujaron, o se pasó de largo), corta la barrida y se endereza.",
-     "No ve pelotas muy al costado → SUBIR esto Y GRADOS_PASO_BARRIDA (gira hasta 3 × el paso: para 60, paso 20; "
-     "subir solo esto no cambia nada). Se tuerce tanto que se pierde → BAJAR.",
+     "No ve pelotas muy al costado → SUBIR esto Y GRADOS_PASO_BARRIDA (gira hasta 3 × el paso: para 60, paso 20, "
+     "como se guardó el 13/11; subir solo esto no cambia nada). Se tuerce tanto que se pierde → BAJAR.",
      "ATADO a GRADOS_PASO_BARRIDA. Gris sin barrida."),
     ("MS_MIRAR_BARRIDA", _CUL, "u", "200", "ms", 100, 1000, 50, "barrida",
      "Cuánto se queda QUIETO mirando en cada paso (ya frenado). Girando, la cámara ve la pelota más o menos la mitad "
      "de las veces; quieta, casi siempre.",
      "Pasa por la pelota y no la ve → SUBIR (300). La barrida es muy lenta → BAJAR (150).",
-     "En el 0 mira MS_MIRAR_CENTRO_BARRIDA (AVANZADO). Gris sin barrida."),
+     "En cada 0 (2 por vuelta) mira MS_MIRAR_CENTRO_BARRIDA (AVANZADO). Una vuelta son 12 paradas: 10 × esto + 2 × "
+     "MS_MIRAR_CENTRO_BARRIDA quieto mirando (200 y 500: 3 s), más lo que tarda en girar. Gris sin barrida."),
     ("CUADROS_PARA_VER_BARRIDA", "const int", "i", "3", "cuadros", 2, 8, 1, "barrida",
      "\"La vio\" = la pelota en estos cuadros SEGUIDOS de la cámara (~26 por segundo: 3 son ~0,12 s). Un reflejo "
      "suelto no alcanza.",
@@ -1365,7 +1389,8 @@ TABLA_PARTIDO = (
      "mucho en subir: O26 / O27). Gris si no lo usa nadie (como PASO_RAMPA_RUEDA)."),
     # (2026-11-12) La barrida (0921k): lo que casi nunca se toca.
     ("MS_MIRAR_CENTRO_BARRIDA", _CUL, "u", "500", "ms", 100, 2000, 50, "avanzado",
-     "Barrida: en el 0, al terminar cada vuelta, mira esto (en vez de MS_MIRAR_BARRIDA).",
+     "Barrida: en cada 0 mira esto (en vez de MS_MIRAR_BARRIDA). Desde el 13/11 (ida y vuelta) son 2 por vuelta: "
+     "al volver de la derecha y al volver de la izquierda.",
      "",
      "Gris sin barrida."),
     ("GRADOS_TOL_PASO_BARRIDA", "const float", "f", "3.0", "grados", 1, 4, 0.5, "avanzado",
@@ -1373,8 +1398,9 @@ TABLA_PARTIDO = (
      "",
      "Con los rangos, siempre menos que la mitad de GRADOS_PASO_BARRIDA. Gris sin barrida."),
     ("MS_TOPE_PASO_BARRIDA", _CUL, "u", "1200", "ms", 500, 3000, 100, "avanzado",
-     "Barrida: tope de cada giro POR CADA GRADOS_PASO_BARRIDA que tiene que girar, por si no gira (de +45 a −15 son "
-     "4 pasos: 4 × 1200 = 4,8 s).",
+     "Barrida: tope de cada giro POR CADA GRADOS_PASO_BARRIDA que tiene que girar, por si no gira. Desde el 13/11 "
+     "(ida y vuelta) cada paso gira más o menos UN paso: ~1200 ms de tope; volver a 0 después de verla en ±60 (paso "
+     "20) son 3: 3,6 s.",
      "Corta los pasos antes de llegar (gira lento) → SUBIR.",
      "Gris sin barrida."),
     ("GRADOS_DERECHO_BARRIDA", "const float", "f", "3.0", "grados", 1, 6, 0.5, "avanzado",
@@ -1662,6 +1688,33 @@ ESTADO_DEL_PARTIDO = ("rumboBase", "hayGiroscopo", "giroscopoRespondiendo", "msI
 # pasos. La autoprueba controla que existan y que no estén en la tabla.
 FIJOS_DE_LA_0921K = ("PASOS_BARRIDA", "SIGNO_GIRO_BARRIDA", "GRADOS_AL_REVES_BARRIDA", "MAX_VUELTAS_SIGNO_BARRIDA",
                      "GRADOS_MARGEN_BARRIDA", "MAX_REINTENTOS_A_CERO_BARRIDA")
+# (2026-11-13) El arreglo PASOS_BARRIDA de la 0921k (fijo en el .ino; pedido del
+# equipo el 13/11): IDA Y VUELTA de cada lado, frenando y mirando en CADA paso.
+# Con 20: +20 +40 +60 +40 +20 0 −20 −40 −60 −40 −20 0 = 12 paradas por vuelta.
+# Antes era {1, 2, 3, -1, -2, -3, 0} (7: de +3 saltaba a −1, y de −3 volvía
+# directo a 0). En cada 0 mira MS_MIRAR_CENTRO_BARRIDA; en los otros,
+# MS_MIRAR_BARRIDA. La autoprueba controla que el .ino tenga ESTE arreglo.
+PASOS_BARRIDA_0921K = (1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0)
+PASOS_BARRIDA_ANTES_DEL_13_11 = (1, 2, 3, -1, -2, -3, 0)
+
+
+def paradas_de_la_barrida(paso, maximo, pasos=PASOS_BARRIDA_0921K):
+    """(2026-11-13) Dónde frena y mira en una vuelta, en grados (+ = derecha),
+    como empezarPasoBarrida: PASOS_BARRIDA × paso, recortado a ±maximo."""
+    return [max(-maximo, min(maximo, k * paso)) + 0.0 for k in pasos]
+
+
+def texto_paradas(paradas):
+    """[20, 40, 0, -20] -> '+20, +40, 0, −20' (con el − de los textos)."""
+    return ", ".join("+" + _g(x) if x > 0 else "−" + _g(-x) if x < 0 else "0" for x in paradas)
+
+
+def ms_mirando_por_vuelta(ms_mirar, ms_mirar_centro, pasos=PASOS_BARRIDA_0921K):
+    """(2026-11-13) Cuánto se queda QUIETO mirando en una vuelta de la barrida
+    (sin lo que tarda en girar): en cada 0 ms_mirar_centro, en los demás
+    ms_mirar. De fábrica: 10 × 200 + 2 × 500 = 3000 ms."""
+    ceros = sum(1 for k in pasos if k == 0)
+    return (len(pasos) - ceros) * ms_mirar + ceros * ms_mirar_centro
 # (2026-11-12) Cuánto llega la ida (cm): lo medido el 04/08 a fuerza 200 es
 # cm ≈ ms/10 − 3,3. A otra fuerza es una CUENTA (la velocidad, proporcional a
 # la fuerza): la misma con la que la 0921j pasó de 533 a 200 a 666 a 160 (~50 cm).
@@ -3260,13 +3313,13 @@ def avisos_de_numeros(valores, sensores=None, codigo=None):
     if llega <= V("umbralCm"):
         avisos.append("Con msAdelante %d (a fuerza %d) la ida llega a ~%.0f cm: no pasa de umbralCm (%g). La ida "
                       "no llega a la pelota." % (V("msAdelante"), V("potenciaDespeje"), llega, V("umbralCm")))
-    # (2026-11-12, revisión) el despeje VIEJO (6 y 9) vuelve a potenciaRetroceso y corta a
-    # los 1200 ms: con los números del PARTIDO (666 a 160) no le alcanza.
-    vuelta = _vuelta_del_despeje_viejo(valores) if codigo in (6, 9) else None
+    # (2026-11-12, revisión) el despeje VIEJO (el 9; el 6 hasta el 24/11) vuelve a potenciaRetroceso y
+    # corta a los 1200 ms: con los números del PARTIDO (666 a 160) no le alcanza.
+    vuelta = _vuelta_del_despeje_viejo(valores) if codigo == 9 else None
     if vuelta is not None and vuelta > FIJOS["MS_MAX_RETROCESO"]:
         avisos.append("Con msAdelante %d a fuerza %d, la vuelta de este despeje VIEJO (a potenciaRetroceso %d) tarda "
                       "unos %d ms y acá corta a los %d: puede frenar ANTES de la línea, y eso NO es umbralBlanco "
-                      "(el partido vuelve a 80 con tope 2500)." % (V("msAdelante"), V("potenciaDespeje"),
+                      "(el partido vuelve a potenciaVueltaDespeje con tope 2500)." % (V("msAdelante"), V("potenciaDespeje"),
                                                                     V("potenciaRetroceso"), vuelta,
                                                                     FIJOS["MS_MAX_RETROCESO"]))
     if V("pwmMaxLateral") > 150:
@@ -3378,11 +3431,12 @@ def explicar_informe(inf, intentos=None, valores=None, muestras=None):
         if num("lineams") > 0:
             frases.append(("Vio la línea a los %d ms de empezar a volver." % num("lineams"), "bueno"))
         elif not cortado:
-            frases.append(("NO vio la línea al volver: frenó por tiempo (%d ms)." % FIJOS["MS_MAX_RETROCESO"],
-                           "malo"))
+            # (2026-11-24) el 6 es el despeje de hoy: su vuelta corta a MS_MAX_VUELTA_DESPEJE (2500)
+            tope_vuelta = DESPEJE_DEL_6["MS_MAX_VUELTA_DESPEJE"] if n == 6 else FIJOS["MS_MAX_RETROCESO"]
+            frases.append(("NO vio la línea al volver: frenó por tiempo (%d ms)." % tope_vuelta, "malo"))
             # (2026-11-12, revisión) con los números del PARTIDO (666 a 160) la vuelta del
-            # despeje VIEJO (a 110) no alcanza en 1200 ms: no es umbralBlanco.
-            vuelta = _vuelta_del_despeje_viejo(valores) if n in (6, 9) else None
+            # despeje VIEJO (a 110, el del 9) no alcanza en 1200 ms: no es umbralBlanco.
+            vuelta = _vuelta_del_despeje_viejo(valores) if n == 9 else None
             if vuelta is not None and vuelta > FIJOS["MS_MAX_RETROCESO"]:
                 frases.append(("Con esta ida la vuelta (a potenciaRetroceso) tarda unos %d ms y este despeje VIEJO "
                                "corta a los %d: es eso, NO umbralBlanco. El partido (0921k) vuelve a "
@@ -3429,6 +3483,10 @@ def explicar_informe(inf, intentos=None, valores=None, muestras=None):
 #      cambiaría el archivo ENTERO. Acá se escriben BYTES.
 #    - texto.splitlines() corta también en \x0b, \x1c, \x85 y  : acá se
 #      usa texto.split("\n") y "\n".join(...), que es exacto byte a byte.
+#  (2026-11-13) LF o CRLF: en esta PC git (core.autocrlf=true) deja el .ino
+#  con CRLF. Con split("\n") cada renglón termina en \r y se queda con él
+#  (solo cambian las columnas del número): el archivo sale con los MISMOS
+#  renglones. verificar_escritura lo controla (renglones_de).
 
 class CambioPorAfuera(Exception):
     """El programa cambió desde que la ventana lo leyó (¿Arduino IDE?): no se escribe."""
@@ -3449,6 +3507,24 @@ RE_NOMBRE_COPIA = re.compile(r"^partido-0921_([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2
 def huella_de(datos):
     """El sha256 de los bytes: si cambia un solo byte, cambia la huella."""
     return hashlib.sha256(datos).hexdigest()
+
+
+def renglones_de(datos):
+    """(2026-11-13) Cómo terminan los renglones de un archivo (bytes o texto):
+    "LF" (todos con \\n), "CRLF" (todos con \\r\\n), "mezclados" o "ninguno"
+    (sin \\n). En esta PC git (core.autocrlf=true) deja los archivos de la
+    carpeta con CRLF, y en el repo quedan con LF: las dos sirven. Leer y
+    guardar NO cambian los renglones: se cambian solo las columnas del número
+    y cada renglón se queda con su \\r (si lo tenía)."""
+    if isinstance(datos, str):
+        datos = datos.encode("utf-8")
+    n, crlf = datos.count(b"\n"), datos.count(b"\r\n")
+    r_sueltos = datos.count(b"\r") - crlf
+    if n == 0 and r_sueltos == 0:
+        return "ninguno"
+    if r_sueltos or 0 < crlf < n:
+        return "mezclados"
+    return "CRLF" if crlf else "LF"
 
 
 def mapa_de_lineas(texto):
@@ -3613,7 +3689,7 @@ def leer_partido(texto):
             r["valores"][nombre] = valor
             r["donde"][nombre] = (n, d.start("valor"), d.end("valor"))
             r["tipos"][nombre] = tipo
-            r["restos"][nombre] = d.group("resto")
+            r["restos"][nombre] = d.group("resto").rstrip("\r")     # (2026-11-13: con CRLF, sin el \r)
     for clave, lista in cadenas.items():
         if len(lista) == 1:
             n, c = lista[0]
@@ -3978,9 +4054,11 @@ def _reglas_con_codigo(valores, valores_del_archivo=None, medido=None):
             nota("N4", "Con la barrida prendida la patrulla vieja NO arranca (patrullarSinPelota && !barridaActivada): "
                  "patrullarSinPelota en SÍ no hace nada. Para usar la patrulla vieja: barridaActivada NO.",
                  "patrullarSinPelota", "barridaActivada")
-        if hay("GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA")                 and 3 * v["GRADOS_PASO_BARRIDA"] < v["GRADOS_MAX_BARRIDA"] - 1e-6:
+        if hay("GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA") \
+                and 3 * v["GRADOS_PASO_BARRIDA"] < v["GRADOS_MAX_BARRIDA"] - 1e-6:
             p, m = v["GRADOS_PASO_BARRIDA"], v["GRADOS_MAX_BARRIDA"]
-            ojo("O23", "Con GRADOS_PASO_BARRIDA %s los pasos son ±%s, ±%s y ±%s (3 por lado, fijos en el programa): "
+            ojo("O23", "Con GRADOS_PASO_BARRIDA %s los pasos son ±%s, ±%s y ±%s (3 por lado, ida y vuelta, fijos en el "
+                "programa): "
                 "barre solo hasta ±%s y nunca llega a GRADOS_MAX_BARRIDA (%s). Para llegar, GRADOS_PASO_BARRIDA %s o "
                 "más." % (_g(p), _g(p), _g(2 * p), _g(3 * p), _g(3 * p), _g(m), _g(math.ceil(m / 3.0))),
                 "GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA")
@@ -3990,19 +4068,25 @@ def _reglas_con_codigo(valores, valores_del_archivo=None, medido=None):
         if hay("MS_ASENTAR_BARRIDA", "msFreno") and v["MS_ASENTAR_BARRIDA"] < v["msFreno"]:
             ojo("O25", "MS_ASENTAR_BARRIDA (%d) es menos que msFreno (%d): mide si quedó en 0 apenas termina de frenar." % (
                 v["MS_ASENTAR_BARRIDA"], v["msFreno"]), "MS_ASENTAR_BARRIDA", "msFreno")
-        # (2026-11-12, revisión) N5: si 3 × el paso pasa el máximo, el último paso se
-        # recorta (empezarPasoBarrida). Subir el paso NO apura la vuelta: siempre son
-        # 7 paradas y, recortado, gira lo mismo.
+        # (2026-11-12, revisión) N5: si 3 × el paso pasa el máximo, los pasos de la
+        # punta se recortan (empezarPasoBarrida). Subir el paso NO apura la vuelta:
+        # siempre son las mismas paradas y, recortado, gira lo mismo. (2026-11-13)
+        # Con la ida y vuelta son 12 paradas (PASOS_BARRIDA_0921K) y el recorte se
+        # ve DOS veces por lado (de +40 a +45 y de +45 a +40).
         if hay("GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA") \
                 and 3 * v["GRADOS_PASO_BARRIDA"] > v["GRADOS_MAX_BARRIDA"] + 1e-6:
             p, m = v["GRADOS_PASO_BARRIDA"], v["GRADOS_MAX_BARRIDA"]
             objetivos = [min(k * p, m) for k in (1, 2, 3)]
-            chico = min(b - a for a, b in zip([0.0] + objetivos[:-1], objetivos))
+            paradas = paradas_de_la_barrida(p, m)
+            giros = [abs(b - a) for a, b in zip([0.0] + paradas[:-1], paradas)]
+            quietas = sum(1 for x in giros if x < 1e-6)
             nota("N5", "Con GRADOS_PASO_BARRIDA %s y GRADOS_MAX_BARRIDA %s los pasos de cada lado son ±%s, ±%s y ±%s "
-                 "(se recortan a %s): %s (igual frena y mira). La vuelta NO es más rápida: gira lo mismo y son las "
-                 "mismas 7 paradas. Para apurarla: bajá MS_MIRAR_BARRIDA o subí PWM_BARRIDA_TRES." % (
-                     _g(p), _g(m), _g(objetivos[0]), _g(objetivos[1]), _g(objetivos[2]), _g(m),
-                     "un paso no gira nada" if chico < 1e-6 else "el más chico gira solo %s°" % _g(chico)),
+                 "(se recortan a %s), ida y vuelta: frena en %s. %s (igual frena y mira). La vuelta NO es más "
+                 "rápida: gira lo mismo y son las mismas %d paradas. Para apurarla: bajá MS_MIRAR_BARRIDA o subí "
+                 "PWM_BARRIDA_TRES." % (
+                     _g(p), _g(m), _g(objetivos[0]), _g(objetivos[1]), _g(objetivos[2]), _g(m), texto_paradas(paradas),
+                     ("En %d de las %d paradas no gira nada" % (quietas, len(paradas))) if quietas
+                     else "El paso más chico gira solo %s°" % _g(min(giros)), len(paradas)),
                  "GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA")
     # (2026-11-12, revisión) O27: la rampa con que arrancan los GIROS (enderezarse antes
     # de volver: siempre la de cada motor; cada paso de la barrida: la de cada motor con
@@ -4086,6 +4170,9 @@ def verificar_escritura(viejo, nuevo, reales, lectura_vieja, sello=None):
     a, b = viejo.split("\n"), nuevo.split("\n")
     if len(a) != len(b):
         raise NoSeEscribe("El texto nuevo no tiene los mismos renglones: no lo escribo.")
+    # (2026-11-13) y con los MISMOS fines de renglón (LF o CRLF, como estaba): ni un \r de más ni de menos
+    if viejo.count("\r") != nuevo.count("\r") or renglones_de(viejo) != renglones_de(nuevo):
+        raise NoSeEscribe("El texto nuevo no termina los renglones como el de antes (LF / CRLF): no lo escribo.")
     permitidas = {}
     for nombre, _, _ in reales:
         n, ini, fin = lectura_vieja["donde"][nombre]
@@ -4228,11 +4315,21 @@ def escribir_bytes_atomico(ruta, datos):
 
 
 def anotar_registro(carpeta_copias, ahora, que, cambios, origenes=None):
-    """Un renglón en copias-partido/registro.txt (se lee con el Bloc de notas)."""
+    """Un renglón en copias-partido/registro.txt (se lee con el Bloc de notas).
+    Con CRLF, salvo (2026-11-13) que el registro que ya está sea todo LF: entonces
+    sigue con LF (para no dejarlo mezclado)."""
     origenes = origenes or {}
     try:
         os.makedirs(carpeta_copias, exist_ok=True)
-        with open(os.path.join(carpeta_copias, "registro.txt"), "a", encoding="utf-8", newline="\r\n") as f:
+        ruta = os.path.join(carpeta_copias, "registro.txt")
+        fin = "\r\n"
+        try:
+            with open(ruta, "rb") as f:
+                if renglones_de(f.read()) == "LF":
+                    fin = "\n"
+        except OSError:
+            pass
+        with open(ruta, "a", encoding="utf-8", newline=fin) as f:
             for nombre, viejo, nuevo in cambios:
                 f.write("%s %s %s %s -> %s%s\n" % (time.strftime("%Y-%m-%d %H:%M", ahora), que, nombre, viejo, nuevo,
                                                  " (de %s)" % origenes[nombre] if origenes.get(nombre) else ""))
@@ -5043,7 +5140,9 @@ def tope_de(n, valores):
         return V("msCostado") + 3000
     if n == 5:
         return 2 * V("msCostado") + 3000
-    if n in (6, 7):
+    if n == 6:
+        return TOPE_DEL_6                 # (2026-11-24) el despeje de hoy
+    if n == 7:
         return 20000
     if n in (8, 9):
         return V("msSeguir") + 20000
@@ -5062,7 +5161,19 @@ def _plan_de_mentira(n, valores):
     if n == 5:
         return [("l", 2 * V("msCostado")), ("f", freno), ("q", 500)]
     if n == 6:
-        return [("i", V("msAdelante"))] + pausa + vuelta + empujon + [("q", 500)]
+        # (2026-11-24) el despeje de HOY (tablero.ino, "EL DESPEJE DE HOY"): la ida FIJA de 533 ms, suelta y
+        # espera a quedar plano (p: el mínimo 300 + 100 plano), se endereza antes de volver (e) y frena (f),
+        # vuelve a 100 hasta la línea (a, con la cuenta de la O2 y su tope), frena, se endereza (e) y el
+        # empujoncito con los 3 cm de más (c). No usa potenciaDespeje, msAdelante ni MS_ESPERA_ANTES_DE_VOLVER
+        # de la tabla.
+        D = DESPEJE_DEL_6
+        ida = D["MS_ADELANTE_0921K"]
+        atras = min(D["MS_MAX_VUELTA_DESPEJE"],
+                    int(round(ms_de_la_vuelta(ida, D["POTENCIA_DESPEJE_0921K"], D["potenciaVueltaDespeje"]))))
+        chico = ([("c", D["MS_EMPUJON_FINAL_0921K"] + D["MS_EXTRA_EMPUJON_DESPEJE"]), ("f", freno)]
+                 if V("empujonFinal") >= 0.5 else [])
+        return ([("i", ida), ("p", D["MS_PAUSA_MEDIO_0921K"] + 100), ("e", 300), ("f", D["MS_FRENO_ENDEREZADO"]),
+                 ("a", atras), ("f", freno), ("e", 380)] + chico + [("q", 500)])
     if n == 7:
         chico = [("c", V("msEmpujonFinal")), ("f", freno)] if V("avanzarAlUbicarse") >= 0.5 else []
         return [("a", 905), ("f", freno), ("e", 300)] + chico + [("q", 500)]
@@ -5157,7 +5268,12 @@ def consejos_del_contrato(n, inf, intentos, valores, tope=None):
             c.append("La correccion estuvo al tope el %d%% del tiempo y no alcanzo: subir MAX_CORRECCION_RUMBO "
                      "de a 10 (ahora %s), o ir mas despacio." % (inf["tope"], V("MAX_CORRECCION_RUMBO")))
         elif n in (6, 9) and inf["idams"] <= inf["picoms"] < inf["atrasms"]:
-            if valor_num(valores, "frenarAntesDeVolver") < 0.5:
+            if n == 6:
+                # (2026-11-24) igual que tablero.ino: el 6 es el despeje de hoy
+                c.append("Se torcio entre la ida y la vuelta (en la pausa o enderezandose; ahi no corrige con el "
+                         "rumbo). Igual se endereza ANTES de volver: si la vuelta salio derecha, no hay nada que "
+                         "tocar. Anotarlo en la bitacora.")
+            elif valor_num(valores, "frenarAntesDeVolver") < 0.5:
                 c.append("Se torcio en la PAUSA, frenado al terminar la ida (ahi no corrige): probar "
                          "frenarAntesDeVolver = 1")
             else:
@@ -5165,8 +5281,12 @@ def consejos_del_contrato(n, inf, intentos, valores, tope=None):
                          "MS_ESPERA_ANTES_DE_VOLVER de a 25 (ahora %s)." % V("MS_ESPERA_ANTES_DE_VOLVER"))
         elif n in (6, 9) and inf["atrasms"] <= inf["picoms"] < inf["atrasms"] + 300:
             # (2026-11-12, revisión) igual que tablero.ino: la 0921k SÍ reinicia la rampa ahí
-            c.append("Se torcio al ARRANCAR PARA ATRAS: en este despeje VIEJO la vuelta sale sin rampa (la 0921k "
-                     "si la reinicia). No hay numero para eso aca: anotarlo en la bitacora.")
+            if n == 6:
+                c.append("Se torcio al ARRANCAR PARA ATRAS, aunque la vuelta sale suave (rampa en cada motor, como "
+                         "el partido). No hay numero para eso aca: anotarlo en la bitacora.")
+            else:
+                c.append("Se torcio al ARRANCAR PARA ATRAS: en este despeje VIEJO la vuelta sale sin rampa (la "
+                         "0921k si la reinicia). No hay numero para eso aca: anotarlo en la bitacora.")
         elif inf.get("pico_fase") == "f":
             c.append("Se tuerce al FRENAR: el freno es igual al del partido, no hay numero para tocar.")
         else:
@@ -5177,8 +5297,9 @@ def consejos_del_contrato(n, inf, intentos, valores, tope=None):
                  "mas o 2 menos, ahora %s; OJO: cambia MS_MEDIO_AL_MEDIO); si tiene el mismo signo, es un "
                  "motor que tira mas (KI_RUMBO)." % (inf["corr"], V("LADO_TRASERA")))
     if n in (6, 7, 9) and (como == "SIN_LINEA" or (inf["atrasms"] > 0 and inf["lineams"] == 0)):
-        c.append("No vio la linea al volver: freno por tiempo (1200 ms). Mirar umbralBlanco (CANCHA, paso 1) y "
-                 "que haya linea atras.")
+        c.append("No vio la linea al volver: freno por tiempo (%d ms). Mirar umbralBlanco (CANCHA, paso 1) y "
+                 "que haya linea atras." % (DESPEJE_DEL_6["MS_MAX_VUELTA_DESPEJE"] if n == 6
+                                            else FIJOS["MS_MAX_RETROCESO"]))
     if inf["acomodo"] == 3:
         c.append("No se pudo enderezar en 3 intentos: mirar la bateria y el piso.")
     if n in (8, 9) and inf["idas"] >= 3 and inf["velmedia"] < 4:
@@ -12739,7 +12860,8 @@ def _autoprueba_partido(verificar, carpeta):
               and "N4" not in cods({}, fab0) and "O13" not in cods({"patrullarSinPelota": "true"}, fab_k),
               "0921k: N4 (patrullarSinPelota SÍ con la barrida no hace nada)")
     o23 = [t for _, t, _, c in _reglas_con_codigo(dict(fab_k, GRADOS_PASO_BARRIDA="10"), fab_k) if c == "O23"]
-    verificar(o23 and "±30" in o23[0] and "15" in o23[0], "0921k: O23 dice hasta dónde barre (%r)" % o23)
+    verificar(o23 and "±30" in o23[0] and "15" in o23[0] and "ida y vuelta" in o23[0],
+              "0921k: O23 dice hasta dónde barre (%r)" % o23)
     # ---- (2026-11-12, revisión) la rampa de cada motor: rangos más seguros y O26 / O27 (sin cambio()) ----
     for malo in (("PASO_RAMPA_RUEDA", "2"), ("PASO_RAMPA_RUEDA", "4"), ("MS_RAMPA_RUEDA", "30"),
                  ("MS_RAMPA_RUEDA", "21")):
@@ -12782,7 +12904,8 @@ def _autoprueba_partido(verificar, carpeta):
     verificar("BARRIDA" in FILA_PARTIDO["PASO_RAMPA_RUEDA"][11] and "BARRIDA" in FILA_PARTIDO["MS_RAMPA_RUEDA"][11]
               and "O26" in FILA_PARTIDO["PASO_RAMPA_RUEDA"][11],
               "revisión: el ATADO de la rampa de cada motor nombra la barrida")
-    # ---- (2026-11-12, revisión) subir GRADOS_PASO_BARRIDA NO apura la vuelta (siempre 7 paradas) ----
+    # ---- (2026-11-12, revisión) subir GRADOS_PASO_BARRIDA NO apura la vuelta (siempre las mismas paradas:
+    # 7 hasta el 13/11, 12 desde que es ida y vuelta) ----
     verificar("NO es esto" in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][10]
               and "tarda demasiado → SUBIR" not in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][10]
               and "MS_MIRAR_BARRIDA" in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][10]
@@ -12791,7 +12914,9 @@ def _autoprueba_partido(verificar, carpeta):
     n5 = [t for _, t, _, c in _reglas_con_codigo(dict(fab_k, GRADOS_PASO_BARRIDA="20.0"), fab_k) if c == "N5"]
     n5b = [t for _, t, _, c in _reglas_con_codigo(dict(fab_k, GRADOS_PASO_BARRIDA="30.0"), fab_k) if c == "N5"]
     verificar(n5 and "±20, ±40 y ±45" in n5[0] and "5°" in n5[0] and "NO es más rápida" in n5[0]
-              and n5b and "no gira nada" in n5b[0] and "N5" not in cods({}, fab_k)
+              and "12 paradas" in n5[0] and "7 paradas" not in n5[0] and "ida y vuelta" in n5[0]
+              and "+20, +40, +45, +40, +20, 0, −20, −40, −45, −40, −20, 0" in n5[0]
+              and n5b and "no gira nada" in n5b[0] and "En 4 de las 12 paradas" in n5b[0] and "N5" not in cods({}, fab_k)
               and "N5" not in cods({"GRADOS_PASO_BARRIDA": "20.0"}, dict(fab_k, barridaActivada="false"))
               and "N5" not in cods({"GRADOS_PASO_BARRIDA": "20.0", "GRADOS_MAX_BARRIDA": "60.0"}, fab_k),
               "revisión: N5 (3 × el paso pasa el máximo: el último paso se recorta) %r %r" % (n5, n5b))
@@ -12800,24 +12925,59 @@ def _autoprueba_partido(verificar, carpeta):
     verificar("VIEJO" in m9["boton"] and "0921k" in m9["titulo"] and "NO como la 0921k" in m9["que_hace"]
               and "NO mira" in m9["que_hace"] and "medirAntesDeDespejar" in m9["que_hace"]
               and "VIEJO" in m9["que_hace"] and not m9["que_hace"].startswith("Como el partido")
+              and "NO el del 6" in m9["que_hace"]
               and m9["nombre"] == "ATAJAR" and "POR TIEMPO" in m8["que_hace"],
-              "revisión: MOVIMIENTOS 9 dice que su despeje es el VIEJO y que la 0921k no mira; el 8 vuelve por tiempo")
-    verificar("como la 0921i" not in m6["que_hace"] and "MÁS viejo que la 0921i" in m6["que_hace"]
-              and "1200" in m6["que_hace"] and "umbralBlanco" in m6["que_hace"],
-              "revisión: MOVIMIENTOS 6 no dice 'como la 0921i' (corta a 1200, vuelve sin rampa)")
+              "revisión: MOVIMIENTOS 9 dice que su despeje es el VIEJO (no el del 6) y que la 0921k no mira; el 8 "
+              "vuelve por tiempo")
+    # (2026-11-24) MOVIMIENTOS 6 es el despeje del partido de HOY: ya no dice VIEJO, ni 1200, ni usa msAdelante
+    verificar("VIEJO" not in m6["boton"] + m6["titulo"] + m6["que_hace"] and "HOY" in m6["titulo"]
+              and "0921k" in m6["titulo"] and "533" in m6["que_hace"] and "PLANO" in m6["que_hace"]
+              and "a 40" in m6["que_hace"] and "2500" in m6["que_hace"]
+              and "a %d" % DESPEJE_DEL_6["potenciaVueltaDespeje"] in m6["que_hace"]
+              and "(%d y 2500)" % DESPEJE_DEL_6["potenciaVueltaDespeje"] in m6["que_hace"]
+              and "450 + 70" in m6["que_hace"] and "1200" not in m6["que_hace"]
+              and "msAdelante" not in m6["numeros"] and "MS_ESPERA_ANTES_DE_VOLVER" not in m6["numeros"]
+              and "frenarAntesDeVolver" not in m6["numeros"] and "potenciaDespeje" not in m6["numeros"]
+              and "a %d durante 533 ms" % DESPEJE_DEL_6["POTENCIA_DESPEJE_0921K"] in m6["que_hace"]
+              and "10 cada %d ms" % DESPEJE_DEL_6["MS_RAMPA_RUEDA"] in m6["que_hace"]
+              and all(x in VALORES_DE_MENTIRA for x in m6["numeros"]) and m6["nombre"] == "DESPEJE",
+              "24/11: MOVIMIENTOS 6 dice que es el despeje del partido de HOY (533, plano, a 40, la vuelta, 2500, 450 + 70)")
     con_partido = dict(VALORES_DE_MENTIRA, msAdelante="666", potenciaDespeje="160")
-    verificar(any("despeje VIEJO" in a for a in avisos_de_numeros(con_partido, codigo=6))
+    verificar(not any("despeje VIEJO" in a for a in avisos_de_numeros(con_partido, codigo=6))
               and any("despeje VIEJO" in a for a in avisos_de_numeros(con_partido, codigo=9))
               and not any("despeje VIEJO" in a for a in avisos_de_numeros(con_partido, codigo=10))
-              and not any("despeje VIEJO" in a for a in avisos_de_numeros(VALORES_DE_MENTIRA, codigo=6))
               and _vuelta_del_despeje_viejo(con_partido) == 1279 and _vuelta_del_despeje_viejo(None) is None,
-              "revisión: con 666 a 160 avisa que el despeje VIEJO (6 y 9) corta a los 1200 antes de la línea")
+              "revisión: con 666 a 160 avisa que el despeje VIEJO (el 9; el 6 ya no) corta a los 1200 antes de la línea")
     sin_linea_6 = interpretar(R_6.replace("como=NORMAL", "como=SIN_LINEA").replace("lineams=905", "lineams=0"))
     fr = [f for f, _ in explicar_informe(sin_linea_6, valores=con_partido)]
     fr0 = [f for f, _ in explicar_informe(sin_linea_6, valores=VALORES_DE_MENTIRA)]
-    verificar(any("NO umbralBlanco" in f for f in fr) and not any("NO umbralBlanco" in f for f in fr0)
-              and any("NO vio la línea" in f for f in fr0),
-              "revisión: si el 6 no vio la línea con 666 a 160, dice que es el tope del despeje VIEJO")
+    verificar(not any("NO umbralBlanco" in f or "VIEJO" in f for f in fr + fr0)
+              and any("NO vio la línea" in f and "2500 ms" in f for f in fr)
+              and any("NO vio la línea" in f and "2500 ms" in f for f in fr0),
+              "24/11: si el 6 no vio la línea, dice SU tope (MS_MAX_VUELTA_DESPEJE 2500) y no habla del VIEJO")
+    sin_linea_9 = interpretar(R_9.replace("lineams=1010", "lineams=0"))
+    fr9 = [f for f, _ in explicar_informe(sin_linea_9, valores=con_partido)]
+    verificar(any("NO umbralBlanco" in f for f in fr9) and any("NO vio la línea" in f and "1200 ms" in f for f in fr9),
+              "revisión: si el 9 no vio la línea con 666 a 160, dice que es el tope del despeje VIEJO (1200)")
+    # (2026-11-24) el robot de mentira hace el despeje de HOY en el 6: ida 533 fija, plano, enderezarse, la vuelta
+    plan6 = _plan_de_mentira(6, VALORES_DE_MENTIRA)
+    plan6b = _plan_de_mentira(6, dict(VALORES_DE_MENTIRA, msAdelante="250", MS_ESPERA_ANTES_DE_VOLVER="0",
+                                      potenciaDespeje="150"))
+    verificar([f for f, _ in plan6] == ["i", "p", "e", "f", "a", "f", "e", "c", "f", "q"] and plan6 == plan6b
+              and plan6[0][1] == DESPEJE_DEL_6["MS_ADELANTE_0921K"] == 533
+              and plan6[3][1] == DESPEJE_DEL_6["MS_FRENO_ENDEREZADO"]
+              and plan6[4][1] == int(round(ms_de_la_vuelta(533, DESPEJE_DEL_6["POTENCIA_DESPEJE_0921K"],
+                                                           DESPEJE_DEL_6["potenciaVueltaDespeje"])))
+              <= DESPEJE_DEL_6["MS_MAX_VUELTA_DESPEJE"]
+              and plan6[7][1] == 450 + 70 and tope_de(6, VALORES_DE_MENTIRA) == TOPE_DEL_6 == 35000
+              and tope_de(7, VALORES_DE_MENTIRA) == 20000 and TOPE_DEL_6 < TOPE_MAS_LARGO
+              and [f for f, _ in _plan_de_mentira(6, dict(VALORES_DE_MENTIRA, empujonFinal="0"))][-3:] == ["f", "e", "q"],
+              "24/11: el robot de mentira hace el despeje de HOY en el 6 (%r)" % (plan6,))
+    inf6 = interpretar([r for r in demo_resultado(6, VALORES_DE_MENTIRA, random.Random(3)) if r.startswith("#R ")][0])
+    verificar(inf6["idams"] == 533 and inf6["atrasms"] == 533 + 400 + 300 + 150 and inf6["lineams"] == plan6[4][1]
+              and inf6["duro"] == int(sum(ms for _, ms in plan6)),
+              "24/11: el #R de mentira del 6 trae la ida (533) y la vuelta del despeje de hoy (%r)" % (
+                  {k: inf6.get(k) for k in ("idams", "atrasms", "lineams", "duro")},))
     # las versiones de la 0921k: la 0921j, la 0921i y la 0921g son ANTERIORES
     verificar(ORDEN_VERSIONES[-1] == VERSION_PARTIDO_HOY == "0921k"
               and all(que_version_es(x) == "ANTERIOR" for x in ("0921j", "0921i", "0921g"))
@@ -12838,20 +12998,52 @@ def _autoprueba_partido(verificar, carpeta):
                                                                           "msAdelante"}
               and cambiados_por_la_version("0921j", VERSION_PARTIDO_HOY) == {"patrullarSinPelota"},
               "0921k: lo que cambió la versión desde la 0921i y desde la 0921j")
-    # (2026-11-12) MOVIMIENTOS 6 es el despeje VIEJO (tablero.ino no tiene el de la 0921k), y lo dice clarito
-    m6 = MOV_POR_NUMERO[6]
-    verificar("VIEJO" in m6["boton"] and "VIEJO" in m6["titulo"] and "0921k" in m6["titulo"]
-              and "VIEJO" in m6["que_hace"] and "potenciaVueltaDespeje" in m6["que_hace"]
-              and "PARTIDO" in m6["que_hace"] and m6["nombre"] == "DESPEJE",
-              "0921k: MOVIMIENTOS 6 dice que es el despeje VIEJO y que el de la 0921k se prueba con el PARTIDO")
+    # (2026-11-24) MOVIMIENTOS 6 es el despeje de HOY (copiado a tablero.ino); el 9 sigue con el VIEJO
     ino_tablero = os.path.join(CARPETA, "tablero.ino")
     if os.path.exists(ino_tablero):
         with open(ino_tablero, encoding="utf-8", errors="replace") as f:      # solo LEERLO
-            cod_tablero = _sin_comentarios(f.read())
-        verificar("el despeje VIEJO (0.1103)" in cod_tablero and "potenciaVueltaDespeje" not in cod_tablero
-                  and "rampaEnCadaMotor" not in cod_tablero and "barridaActivada" not in cod_tablero,
-                  "0921k: tablero.ino sigue con el despeje VIEJO (si alguien le copia el de la 0921k, cambiar los "
-                  "textos de MOVIMIENTOS 6 y DISENO 16.12)")
+            cod_tablero = _sin_comentarios(f.read()).replace("\r\n", "\n")
+        # los números FIJOS del 6 en tablero.ino son los de DESPEJE_DEL_6 (y los del partido de hoy)
+        for nombre, valor in DESPEJE_DEL_6.items():
+            m_ = re.search(r"const (?:int|unsigned long)\s+%s\s*=\s*([0-9]+);" % nombre, cod_tablero)
+            verificar(m_ and int(m_.group(1)) == valor,
+                      "24/11: tablero.ino tiene %s = %s, como DESPEJE_DEL_6 (%r)" % (nombre, valor, m_ and m_.group(1)))
+        verificar("case 6:           return %d;" % TOPE_DEL_6 in cod_tablero
+                  and "case 7:           return 20000;" in cod_tablero,
+                  "24/11: topeDe(6) en tablero.ino es TOPE_DEL_6 (%d) y el 7 sigue en 20000" % TOPE_DEL_6)
+        verificar("if (prueba == 6) pasoDelDespejeDeHoy(ahora);" in cod_tablero
+                  and "arrancarDespejeDeHoy(ahora);" in cod_tablero
+                  and "atrasEnDiagonalSuave(potenciaVueltaDespeje, lateralVuelta);" in cod_tablero
+                  and "ahora - t_fase >= MS_MAX_VUELTA_DESPEJE" in cod_tablero
+                  and "fase = ENDEREZAR_DESPEJE;" in cod_tablero and "case ENDEREZAR_DESPEJE:" in cod_tablero
+                  and "if (prueba == 6) aprenderInclinacion();" in cod_tablero
+                  and "MS_EMPUJON_FINAL_0921K + MS_EXTRA_EMPUJON_DESPEJE" in cod_tablero
+                  and "el despeje del PARTIDO DE HOY" in cod_tablero and "despeje VIEJO, no el del 6" in cod_tablero
+                  and "barridaActivada" not in cod_tablero,
+                  "24/11: tablero.ino hace el despeje de HOY en el 6 (y el 9 sigue con el VIEJO): si cambia, cambiar "
+                  "los textos de MOVIMIENTOS 6 y DISENO 16.13")
+        # ENDEREZAR_DESPEJE y FRENO_ENDEREZADO van ANTES de COSTADO: si no, observarPartido no los mira
+        enum_fase = cod_tablero.split("enum Fase {", 1)[1].split("};", 1)[0]
+        verificar(enum_fase.index("FRENO_ENDEREZADO") < enum_fase.index("COSTADO"),
+                  "24/11: las fases del despeje de hoy van antes de COSTADO en el enum Fase")
+    # el despeje del partido DE VERDAD (el de RUTAS_QUE_NO_SE_ESCRIBEN) tiene los mismos números que
+    # DESPEJE_DEL_6 (solo LEERLO)
+    real_partido = next(iter(RUTAS_QUE_NO_SE_ESCRIBEN), None)
+    if real_partido and os.path.exists(real_partido):
+        with open(real_partido, encoding="utf-8", errors="replace") as f:
+            cod_real = _sin_comentarios(f.read()).replace("\r\n", "\n")
+        en_el_partido = {"POTENCIA_DESPEJE_0921K": "potenciaDespeje",
+                         "MS_ADELANTE_0921K": "msAdelante", "MS_EMPUJON_FINAL_0921K": "msEmpujonFinal",
+                         "MS_PAUSA_MEDIO_0921K": "MS_PAUSA_MEDIO", "PWM_MIN_ACOMODO_0921K": "PWM_MIN_ACOMODO",
+                         "PWM_MAX_ACOMODO_0921K": "PWM_MAX_ACOMODO", "MS_TIMEOUT_ACOMODO_0921K": "MS_TIMEOUT_ACOMODO"}
+        distintos = []
+        for nombre, valor in DESPEJE_DEL_6.items():
+            alla = en_el_partido.get(nombre, nombre)
+            m_ = re.search(r"^(?:const )?(?:int|unsigned long)\s+%s\s*=\s*([0-9]+);" % alla, cod_real, re.M)
+            if not (m_ and int(m_.group(1)) == valor):
+                distintos.append((nombre, valor, alla, m_ and m_.group(1)))
+        verificar(not distintos, "24/11: el despeje del 6 tiene los números del partido de verdad; si el partido "
+                                 "cambió, copiarlo de nuevo a tablero.ino y a DESPEJE_DEL_6: %r" % distintos)
     # los respaldos (solo LEERLOS): la 0921f, la 0921i y la 0921j congeladas en respaldos/
     for version, nombre_resp in ((None, "partido-0921f"), ("0921i", "partido-0921i"), ("0921j", "partido-0921j")):
         respaldo = os.path.normpath(os.path.join(CARPETA, "..", "..", "respaldos", nombre_resp, nombre_resp + ".ino"))
@@ -12943,7 +13135,10 @@ def _autoprueba_partido(verificar, carpeta):
         verificar(rr["version"] == VERSION_PARTIDO_HOY,
                   "el partido es la %r y el tablero es para la %s: revisar VERSION_PARTIDO_HOY y la tabla" % (
                       rr["version"], VERSION_PARTIDO_HOY))
-        verificar(b"\r" not in datos_real and datos_real.endswith(b"\n"), "partido: el de verdad es LF")
+        # (2026-11-13) LF (como en el repo) o CRLF (como lo deja git en esta PC, core.autocrlf=true): las dos
+        # valen, pero TODO igual (sin mezclar) y terminado en un fin de renglón.
+        verificar(renglones_de(datos_real) in ("LF", "CRLF") and datos_real.endswith(b"\n"),
+                  "partido: el de verdad es todo LF o todo CRLF, sin mezclar (es %s)" % renglones_de(datos_real))
         # (2026-11-09) SELLO "fabrica" = los valores tal como salieron del taller: tienen que ser los de la tabla
         # (el 09/11 la 0921i tenía el sello de un guardado de la 0921g y otros valores que la tabla).
         if rr["sello"] == "fabrica":
@@ -12976,7 +13171,8 @@ def _autoprueba_partido(verificar, carpeta):
             else:
                 print("    (el partido de verdad tiene el sello %s, no 'fabrica': no comparo con la tabla)" % rv["sello"])
         # lo que los textos del grupo 5 dan por hecho de cómo lo usa la 0921i
-        cod = _sin_comentarios(datos_real.decode("utf-8"))
+        # (2026-11-13: el código se busca con los renglones en LF, venga LF o CRLF)
+        cod = _sin_comentarios(datos_real.decode("utf-8").replace("\r\n", "\n"))
         for que, como in (("la vuelta con la línea va la mitad del ancho, a VEL_LINEA",
                            r"moverDeCostado\(dirVueltaLinea \* VEL_LINEA\);\s*if \(ahora - t_fase >= "
                            r"MS_PUNTA_A_PUNTA_FIJO / 2\)"),
@@ -13040,8 +13236,12 @@ def _autoprueba_partido(verificar, carpeta):
                            r"if \(barridaConTresRuedas\) \{\s*int g = \(v3 > 0\) \? PWM_BARRIDA_TRES"),
                           ("con la de atrás sola, a PWM_BARRIDA",
                            r"girarConLaRuedaDeAtras\(dirGiro \* signoGiroBarrida \* PWM_BARRIDA\);"),
-                          ("los pasos son 3 por lado (+-1, 2, 3 veces GRADOS_PASO_BARRIDA) y el 0",
-                           r"const int PASOS_BARRIDA\[\] = \{ 1, 2, 3, -1, -2, -3, 0 \};"),
+                          # (2026-11-13) ida y vuelta: el arreglo entero se compara abajo con PASOS_BARRIDA_0921K
+                          ("los pasos son un arreglo fijo, de a GRADOS_PASO_BARRIDA",
+                           r"const int PASOS_BARRIDA\[\] = \{[ 0-9,-]+\};\s*"
+                           r"const int CANT_PASOS_BARRIDA = sizeof\(PASOS_BARRIDA\) / sizeof\(PASOS_BARRIDA\[0\]\);"),
+                          ("después del último paso vuelve al primero (mientras no la vea)",
+                           r"pasoBarrida = \(pasoBarrida \+ 1\) % CANT_PASOS_BARRIDA;"),
                           ("cada paso es PASOS_BARRIDA x GRADOS_PASO_BARRIDA, nunca más que GRADOS_MAX_BARRIDA",
                            r"float obj = PASOS_BARRIDA\[pasoBarrida\] \* GRADOS_PASO_BARRIDA;\s*"
                            r"if \(obj >  GRADOS_MAX_BARRIDA\) obj =  GRADOS_MAX_BARRIDA;"),
@@ -13061,6 +13261,45 @@ def _autoprueba_partido(verificar, carpeta):
         for fijo in FIJOS_DE_LA_0921K:
             verificar(re.search(r"^const (?:int|float)[ \t]+%s(?:\[\])?[ \t]*=" % fijo, cod, re.M),
                       "partido: %s (fijo en la 0921k, NO en la tabla) ya no está en el .ino" % fijo)
+        # (2026-11-13) la barrida IDA Y VUELTA: el arreglo del .ino es el que dicen los textos (12 paradas, con un 0
+        # al volver de cada lado). Si alguien lo cambia, cambiar PASOS_BARRIDA_0921K y los textos del grupo 5.
+        m_pasos = re.search(r"^const int PASOS_BARRIDA\[\] = \{([ 0-9,-]+)\};", cod, re.M)
+        pasos_ino = tuple(int(x) for x in m_pasos.group(1).split(",")) if m_pasos else None
+        verificar(pasos_ino == PASOS_BARRIDA_0921K,
+                  "partido: PASOS_BARRIDA del .ino es %r y los textos del tablero dicen %r (ida y vuelta, 12 paradas): "
+                  "revisar PASOS_BARRIDA_0921K y TABLA_PARTIDO" % (pasos_ino, PASOS_BARRIDA_0921K))
+    # (2026-11-13) la barrida de ida y vuelta, en las cuentas y en los textos
+    verificar(len(PASOS_BARRIDA_0921K) == 12 and PASOS_BARRIDA_0921K.count(0) == 2
+              and max(PASOS_BARRIDA_0921K) == 3 and min(PASOS_BARRIDA_0921K) == -3
+              and all(abs(b - a) == 1 for a, b in zip((0,) + PASOS_BARRIDA_0921K[:-1], PASOS_BARRIDA_0921K))
+              and len(PASOS_BARRIDA_ANTES_DEL_13_11) == 7,
+              "barrida: ida y vuelta = 12 paradas, dos ceros, de a un paso, hasta ±3 (antes 7)")
+    verificar(texto_paradas(paradas_de_la_barrida(20.0, 60.0)) == "+20, +40, +60, +40, +20, 0, −20, −40, −60, −40, −20, 0"
+              and texto_paradas(paradas_de_la_barrida(15.0, 45.0)) == "+15, +30, +45, +30, +15, 0, −15, −30, −45, −30, "
+                                                                     "−15, 0"
+              and paradas_de_la_barrida(20.0, 45.0)[2] == 45.0 and paradas_de_la_barrida(20.0, 45.0)[8] == -45.0
+              and texto_paradas(paradas_de_la_barrida(10.0, 45.0, PASOS_BARRIDA_ANTES_DEL_13_11))
+              == "+10, +20, +30, −10, −20, −30, 0",
+              "barrida: las paradas (con 20 y 60, las de hoy; con 15 y 45, las de fábrica; recortadas a 45)")
+    verificar(ms_mirando_por_vuelta(200, 500) == 3000 and ms_mirando_por_vuelta(150, 500) == 2500
+              and ms_mirando_por_vuelta(200, 500, PASOS_BARRIDA_ANTES_DEL_13_11) == 1700,
+              "barrida: quieto mirando por vuelta = 10 × MS_MIRAR_BARRIDA + 2 × MS_MIRAR_CENTRO_BARRIDA (3 s)")
+    textos_barrida = " ".join(FILA_PARTIDO[n][k] for n in ("barridaActivada", "GRADOS_PASO_BARRIDA", "GRADOS_MAX_BARRIDA",
+                                                            "MS_MIRAR_BARRIDA", "MS_MIRAR_CENTRO_BARRIDA",
+                                                            "MS_TOPE_PASO_BARRIDA") for k in (9, 10, 11))
+    verificar("7 paradas" not in textos_barrida and "−15, −30, −45 y 0" not in textos_barrida
+              and "+45 a −15" not in textos_barrida and "al terminar cada vuelta" not in textos_barrida
+              and "IDA Y VUELTA" in FILA_PARTIDO["barridaActivada"][9]
+              and "+20, +40, +60, +40, +20, 0, −20, −40, −60, −40, −20, 0" in FILA_PARTIDO["barridaActivada"][9]
+              and "12 paradas" in FILA_PARTIDO["barridaActivada"][9]
+              and "IDA Y VUELTA" in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][9]
+              and "12 paradas" in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][9]
+              and "12 paradas" in FILA_PARTIDO["GRADOS_PASO_BARRIDA"][10]
+              and "2 por vuelta" in FILA_PARTIDO["MS_MIRAR_BARRIDA"][11]
+              and "12 paradas" in FILA_PARTIDO["MS_MIRAR_BARRIDA"][11]
+              and "2 por vuelta" in FILA_PARTIDO["MS_MIRAR_CENTRO_BARRIDA"][9]
+              and "UN paso" in FILA_PARTIDO["MS_TOPE_PASO_BARRIDA"][9],
+              "barrida: los textos dicen ida y vuelta y 12 paradas (no las 7 de antes)")
     # ---- C. Ida y vuelta ----
     verificar(escribir_partido(sint, r, {})[0] == sint, "partido: sin cambios da el mismo texto")
     mismos = dict(VALORES_DE_FABRICA, CAMARA_POR_CM="2.870", umbralCm="30", msAdelante="666.0",
@@ -13268,8 +13507,9 @@ def _autoprueba_partido(verificar, carpeta):
         verificar(copias_del_partido(copias)[0].endswith("15-50-00.txt") and
                   copias_del_partido(copias)[1].endswith("15-42-10_2.txt"), "partido: las copias, de la más nueva")
         elegida = elegir_copia_para_volver(copias, leer_partido_archivo(real)["valores"])
+        # (2026-11-13) el msAdelante de ANTES es el del archivo de verdad (533 desde el 13/11), no el de fábrica
         verificar(elegida is not None and elegida[0].endswith("15-42-10_2.txt")
-                  and elegida[1] == [("msAdelante", "540", VALORES_DE_FABRICA["msAdelante"])],
+                  and elegida[1] == [("msAdelante", "540", lec["valores"]["msAdelante"])],
                   "partido: volver elige la más nueva distinta (%r)" % (
                       elegida,))
         with open(real, "rb") as fr:
@@ -13341,6 +13581,131 @@ def _autoprueba_partido(verificar, carpeta):
     verificar(elegida is not None and elegida[1] == [("umbralBlanco", "425", "440")],
               "0921k: volver desde una copia 0921i vuelve lo del tablero (umbralBlanco), NO 200 / 533 ni la patrulla "
               "(%r)" % (elegida,))
+    # ---- J. (2026-11-13) LF o CRLF: en esta PC git (core.autocrlf=true) deja el .ino con CRLF, en el repo queda
+    # LF. Todo el camino de guardar (leer, escribir, verificar, la copia, el registro y volver) con archivos
+    # SINTÉTICOS en la temporal (nunca el de verdad): encuentra los números, cambia SOLO esos y el archivo queda
+    # con los MISMOS renglones.
+    verificar(renglones_de(b"a\nb\n") == "LF" and renglones_de(b"a\r\nb\r\n") == "CRLF"
+              and renglones_de(b"a\r\nb\n") == "mezclados" and renglones_de(b"a\rb\n") == "mezclados"
+              and renglones_de(b"a\r\nb\r") == "mezclados" and renglones_de(b"sin renglones") == "ninguno"
+              and renglones_de(b"") == "ninguno" and renglones_de("a\r\nb") == "CRLF",
+              "renglones: LF, CRLF, mezclados y ninguno")
+    sint_crlf = sint.replace("\n", "\r\n")
+    verificar(renglones_de(sint) == "LF" and renglones_de(sint_crlf) == "CRLF"
+              and mapa_de_lineas(sint_crlf) == mapa_de_lineas(sint),
+              "renglones: el sintético LF y el CRLF, y el mapa de las llaves da igual")
+    rc = leer_partido(sint_crlf)
+    verificar(rc["valores"] == r["valores"] and rc["donde"] == r["donde"] and rc["donde_sello"] == r["donde_sello"]
+              and rc["version"] == r["version"] and rc["sello"] == r["sello"] and rc["restos"] == r["restos"]
+              and not any("\r" in x for x in rc["restos"].values())
+              and not rc["problemas"] and not rc["raros"] and not rc["faltan"] and avisos_de_la_lectura(rc) == [],
+              "renglones: con CRLF lee lo mismo que con LF (los números, dónde están y los comentarios, sin el \\r)")
+    # verificar_escritura (la 3ra capa) no deja pasar un renglón con otro fin
+    nuevo_c, reales_c = escribir_partido(sint_crlf, rc, {"umbralBlanco": "430"})
+    verificar(verificar_escritura(sint_crlf, nuevo_c, reales_c, rc)["valores"]["umbralBlanco"] == "430",
+              "renglones: con CRLF un cambio pasa la 3ra capa")
+    n0c = rc["donde"]["umbralBlanco"][0]
+    for que, cual, roto in (("al renglón del número le falta el \\r", n0c, lambda x: x.rstrip("\r")),
+                            ("a otro renglón le falta el \\r", n0c + 1, lambda x: x.rstrip("\r")),
+                            ("un renglón con un \\r de más", n0c + 1, lambda x: x + "\r")):
+        l = nuevo_c.split("\n")
+        l[cual] = roto(l[cual])
+        try:
+            verificar_escritura(sint_crlf, "\n".join(l), reales_c, rc)
+            verificar(False, "renglones: %s y la 3ra capa lo dejó pasar" % que)
+        except NoSeEscribe as e:
+            verificar("renglones" in str(e), "renglones: %s: no se escribe (%s)" % (que, e))
+    try:
+        verificar_escritura(sint, escribir_partido(sint, r, {"umbralBlanco": "430"})[0].replace("\n", "\r\n"),
+                            [("umbralBlanco", "425", "430")], r)
+        verificar(False, "renglones: un LF que sale CRLF no se escribe")
+    except NoSeEscribe:
+        pass
+    # mezclado (no debería pasar, pero si pasa): cambia SOLO el número y cada renglón queda como estaba
+    mezcla = sint.replace("\n", "\r\n", 5)
+    rm = leer_partido(mezcla)
+    nuevo_m, reales_m = escribir_partido(mezcla, rm, {"umbralBlanco": "430"})
+    verificar(renglones_de(mezcla) == "mezclados" and rm["valores"] == VALORES_DE_FABRICA
+              and nuevo_m.count("\r") == mezcla.count("\r") and reales_m == [("umbralBlanco", "425", "430")]
+              and [i for i, (a, b) in enumerate(zip(mezcla.split("\n"), nuevo_m.split("\n"))) if a != b]
+              == [rm["donde"]["umbralBlanco"][0]],
+              "renglones: mezclado, cambia solo el número y cada renglón se queda con su fin")
+    # lo de HOY (13/11, sello 20261113-095418) guardado sobre un sintético LF y uno CRLF
+    hoy = {"GRADOS_PASO_BARRIDA": "20", "GRADOS_MAX_BARRIDA": "60", "potenciaDespeje": "200", "msAdelante": "533"}
+    ahora_hoy = time.strptime("2026-11-13 09:54:18", "%Y-%m-%d %H:%M:%S")
+    for estilo, texto_e in (("LF", sint), ("CRLF", sint_crlf)):
+        prog_e = os.path.join(carpeta, "renglones-" + estilo)
+        copias_e = os.path.join(carpeta, "renglones-copias-" + estilo)
+        os.makedirs(prog_e, exist_ok=True)
+        ruta_e = os.path.join(prog_e, NOMBRE_PARTIDO_INO)
+        bytes_e = texto_e.encode("utf-8")
+        with open(ruta_e, "wb") as fw:
+            fw.write(bytes_e)
+        lec_e = leer_partido_archivo(ruta_e)
+        verificar(lec_e["valores"] == VALORES_DE_FABRICA and lec_e["huella"] == huella_de(bytes_e)
+                  and lec_e["texto"].encode("utf-8") == bytes_e,
+                  "renglones %s: leer_partido_archivo encuentra los números (y el texto es el de los bytes)" % estilo)
+        info_e = guardar_partido(ruta_e, copias_e, mismos, lec_e["huella"])
+        with open(ruta_e, "rb") as fr:
+            verificar(info_e["sin_cambios"] and fr.read() == bytes_e and not _archivos_de(copias_e)
+                      and _archivos_de(prog_e) == [NOMBRE_PARTIDO_INO],
+                      "renglones %s: guardar lo mismo no toca nada (ni copia, ni .tmp)" % estilo)
+        info_e = guardar_partido(ruta_e, copias_e, hoy, lec_e["huella"], ahora=ahora_hoy,
+                                 origenes={"msAdelante": "CANCHA"})
+        with open(ruta_e, "rb") as fr:
+            quedo = fr.read()
+        with open(info_e["copia"], "rb") as fr:
+            copia_e = fr.read()
+        viejas, nuevas = bytes_e.split(b"\n"), quedo.split(b"\n")
+        cambiadas = [i for i, (a, b) in enumerate(zip(viejas, nuevas)) if a != b]
+        esperadas = sorted({lec_e["donde"][n][0] for n in hoy} | {lec_e["donde_sello"][0]})
+        verificar(renglones_de(quedo) == estilo and quedo.count(b"\r") == bytes_e.count(b"\r")
+                  and len(viejas) == len(nuevas) and cambiadas == esperadas
+                  and all(nuevas[i].endswith(b"\r") == (estilo == "CRLF") for i in cambiadas)
+                  and _archivos_de(prog_e) == [NOMBRE_PARTIDO_INO],
+                  "renglones %s: guardar cambia SOLO esos renglones y el archivo queda todo %s (quedó %s, %r)" % (
+                      estilo, estilo, renglones_de(quedo), cambiadas[:6]))
+        verificar(copia_e == bytes_e and renglones_de(copia_e) == estilo
+                  and os.path.basename(info_e["copia"]) == "partido-0921_2026-11-13_09-54-18.txt",
+                  "renglones %s: la copia tiene los bytes EXACTOS de antes (con sus renglones)" % estilo)
+        lec_e2 = leer_partido_archivo(ruta_e)
+        verificar(lec_e2["valores"] == dict(VALORES_DE_FABRICA, GRADOS_PASO_BARRIDA="20.0", GRADOS_MAX_BARRIDA="60.0",
+                                            potenciaDespeje="200", msAdelante="533")
+                  and lec_e2["sello"] == "20261113-095418" and lec_e2["huella"] == info_e["huella_nueva"]
+                  and not lec_e2["problemas"] and not any("\r" in x for x in lec_e2["restos"].values()),
+                  "renglones %s: leído de nuevo da lo de hoy (20 / 60 / 200 / 533) y el sello" % estilo)
+        with open(os.path.join(copias_e, "registro.txt"), "rb") as fr:
+            reg = fr.read()
+        verificar(renglones_de(reg) == "CRLF" and reg.count(b"\r\n") == 4
+                  and b"2026-11-13 09:54 GUARDADO msAdelante 666 -> 533 (de CANCHA)\r\n" in reg
+                  and b"GUARDADO GRADOS_PASO_BARRIDA 15.0 -> 20.0\r\n" in reg,
+                  "renglones %s: el registro anota los 4 cambios (CRLF, para el Bloc de notas)" % estilo)
+        volver = elegir_copia_para_volver(copias_e, lec_e2["valores"], VERSION_PARTIDO_HOY)
+        verificar(volver is not None and volver[0] == info_e["copia"] and {n for n, _, _ in volver[1]} == set(hoy),
+                  "renglones %s: 'volver a como estaba' lee la copia y vuelve los 4 (%r)" % (estilo, volver))
+        info_v = guardar_partido(ruta_e, copias_e, {n: c for n, _, c in volver[1]}, lec_e2["huella"],
+                                 ahora=time.strptime("2026-11-13 10:00:00", "%Y-%m-%d %H:%M:%S"))
+        with open(ruta_e, "rb") as fr:
+            de_vuelta = fr.read()
+        verificar(info_v["cambios"] and renglones_de(de_vuelta) == estilo
+                  and leer_partido(de_vuelta.decode("utf-8"))["valores"] == VALORES_DE_FABRICA
+                  and de_vuelta.split(b"\n")[lec_e["donde_sello"][0]] != viejas[lec_e["donde_sello"][0]]
+                  and [i for i, (a, b) in enumerate(zip(viejas, de_vuelta.split(b"\n"))) if a != b]
+                  == [lec_e["donde_sello"][0]],
+                  "renglones %s: volver deja los valores de antes, los mismos renglones (solo cambia el SELLO)" % estilo)
+    # el registro: si ya estaba todo LF, sigue LF; si estaba CRLF, sigue CRLF (nunca mezclado)
+    for estilo, fin in (("LF", b"\n"), ("CRLF", b"\r\n")):
+        carpeta_reg = os.path.join(carpeta, "registro-" + estilo)
+        os.makedirs(carpeta_reg, exist_ok=True)
+        with open(os.path.join(carpeta_reg, "registro.txt"), "wb") as fw:
+            fw.write(b"2026-11-09 09:26 GUARDADO patrullarSinPelota true -> false" + fin)
+        anotar_registro(carpeta_reg, ahora_hoy, "GUARDADO", [("msAdelante", "666", "533"),
+                                                             ("potenciaDespeje", "160", "200")])
+        with open(os.path.join(carpeta_reg, "registro.txt"), "rb") as fr:
+            reg = fr.read()
+        verificar(renglones_de(reg) == estilo and reg.count(b"\n") == 3
+                  and reg.endswith(b"GUARDADO potenciaDespeje 160 -> 200" + fin),
+                  "registro: si ya era %s, sigue %s (sin mezclar)" % (estilo, estilo))
 
 
 def _autoprueba_linea_version(verificar):
@@ -13674,9 +14039,15 @@ def _autoprueba_pestana_partido(verificar, carpeta):
         v._partido_descartar()
         verificar(v.pendientes_partido == {} and bytes_de() == antes, "pestaña: descartar vacía el editor")
         v._partido_paso("umbralBlanco", +1)
+        renglones_antes = renglones_de(antes)
         verificar(v._partido_guardar() and leer_partido_archivo(ruta)["valores"]["umbralBlanco"] == "430"
                   and len(copias_del_partido(COPIAS_PARTIDO)) == 1 and v.pendientes_partido == {}
                   and v.estado_archivo == "guardado", "pestaña: GUARDAR cambia el archivo y hace la copia")
+        # (2026-11-13) la copia del de verdad viene LF o CRLF (git en esta PC): GUARDAR la deja igual
+        verificar(renglones_antes in ("LF", "CRLF") and renglones_de(bytes_de()) == renglones_antes
+                  and bytes_de().count(b"\r") == antes.count(b"\r"),
+                  "pestaña: GUARDAR deja los renglones como estaban (%s -> %s)" % (renglones_antes,
+                                                                                  renglones_de(bytes_de())))
         verificar(v._partido_guardar() is False and len(copias_del_partido(COPIAS_PARTIDO)) == 1,
                   "pestaña: guardar sin cambios no hace nada")
         # los interruptores y las ventanitas
@@ -13740,12 +14111,18 @@ def _autoprueba_pestana_partido(verificar, carpeta):
         verificar(v.pendientes_partido == {"MS_SIN_PELOTA_PARA_BARRER": "3500"},
                   "0921k: [−] en MS_SIN_PELOTA_PARA_BARRER va de a 500 (%r)" % (v.pendientes_partido,))
         v._partido_descartar()
+        # (2026-11-13) desde lo que tenga el archivo (de fábrica 15 / 45; guardado el 13/11: 20 / 60): uno menos,
+        # y 3 × eso ya no llega al máximo -> O23
+        paso_archivo = valor_de_texto("GRADOS_PASO_BARRIDA", v.lectura["valores"]["GRADOS_PASO_BARRIDA"])
+        max_archivo = valor_de_texto("GRADOS_MAX_BARRIDA", v.lectura["valores"]["GRADOS_MAX_BARRIDA"])
         v._partido_paso("GRADOS_PASO_BARRIDA", -1)
         verificar(list(v.pendientes_partido) == ["GRADOS_PASO_BARRIDA"]
-                  and mismo_valor("GRADOS_PASO_BARRIDA", v.pendientes_partido["GRADOS_PASO_BARRIDA"], "14")
-                  and any(c == "O23" for _, _, _, c in v._reglas_de_ahora()),
-                  "0921k: [−] en GRADOS_PASO_BARRIDA: 14, y el OJO O23 (los pasos no llegan a ±45) %r" % (
-                      v.pendientes_partido,))
+                  and mismo_valor("GRADOS_PASO_BARRIDA", v.pendientes_partido["GRADOS_PASO_BARRIDA"],
+                                  _g(paso_archivo - 1))
+                  and (any(c == "O23" for _, _, _, c in v._reglas_de_ahora())
+                       == (3 * (paso_archivo - 1) < max_archivo - 1e-6)),
+                  "0921k: [−] en GRADOS_PASO_BARRIDA: uno menos (%s), y el OJO O23 (los pasos no llegan a ±%s) %r" % (
+                      _g(paso_archivo - 1), _g(max_archivo), v.pendientes_partido,))
         v._partido_descartar()
         v.filas_partido["PWM_BARRIDA_TRES"]["entrada"].get.return_value = "65"
         v._partido_poner("PWM_BARRIDA_TRES")

@@ -337,7 +337,7 @@ const char* VERSION_PARTIDO = "0921k";   // 10/11: la 0921j + la BARRIDA (ver el
 // NO) y quedo pegado cuando se armo la 0921i encima. Con ese sello, una 0921i con
 // OTROS valores (la de la manana, con la patrulla por la linea prendida) se podia
 // confundir con esta. Estos valores (los de ebb5518) son los de fabrica del tablero.
-const char* SELLO = "fabrica";
+const char* SELLO = "20261124-211316";
 unsigned long t_ultimaVersion = 0;     // la ultima vez que se mando la linea
 
 
@@ -390,7 +390,7 @@ const float CAMARA_POR_CM = 2.87;    // unidades de camara por cm real
 // FUERZA con que se aplica, que aca es proporcional a lo desviada que esta
 // la pelota en vez de ser un numero fijo.
 const int LADO_FRENTE  = 50;     // las dos de adelante
-const int LADO_TRASERA = 89;     // la de atras
+const int LADO_TRASERA = 80;     // la de atras
 
 // 🚨 kpLateral SUBIO DE 4.0 A 11.5 EL 2026-08-25, Y NO ES UN AJUSTE.
 // Es la misma fuerza de antes, escrita en la unidad nueva. Antes el desvio
@@ -402,7 +402,7 @@ const int LADO_TRASERA = 89;     // la de atras
 //
 // Si algun dia alguien "corrige" esto de vuelta a 4, el robot va a seguir la
 // pelota casi tres veces mas flojo y va a parecer que se rompio.
-float kpLateral   = 11.5;        // PWM por cm REAL de desvio de la pelota
+float kpLateral   = 15.0;        // PWM por cm REAL de desvio de la pelota
 int   pwmMinLateral = 70;        // abajo de esto no se mueve, solo zumba. 2026-11-03: 60 -> 80 -> 70, pedido del equipo
 int   pwmMaxLateral = 160;       // 2026-11-03: 120 -> 140 -> 160, pedido del equipo. ⚠️ Mas de 150 casi no se probo: una vez a 160 choco la madera
 
@@ -412,7 +412,7 @@ const float ZONA_MUERTA_PELOTA = 1.4;   // cm REALES: no perseguir migajas
 // ---- despeje ----
 // 0921j (10/11): 200 -> 160, el de la estrategia 2 (pedido del equipo: "solo
 // el despeje" mas lento). msAdelante sube a 666 para llegar igual de lejos.
-int potenciaDespeje   = 160;
+int potenciaDespeje   = 220;
 // 🚨 potenciaRetroceso NO es la vuelta del despeje desde la 0921j (esa es
 // potenciaVueltaDespeje, abajo). Este lo usa el retroceso del ARRANQUE.
 int potenciaRetroceso = 110;
@@ -444,7 +444,7 @@ int potenciaRetroceso = 110;
 // 2026-11-10 (0921j): 533 -> 666, con potenciaDespeje 160 (la estrategia 2).
 // Es la misma cuenta que la tecnica challenge: a menos fuerza, mas tiempo,
 // para llegar a los mismos ~50 cm. 🚨 umbralCm nunca mas grande que lo que llega la ida.
-int msAdelante        = 666;     // ~50 cm a 160. 2026-11-03: se probo 600 y el equipo lo volvio a 533
+int msAdelante        = 533;     // ~50 cm a 160. 2026-11-03: se probo 600 y el equipo lo volvio a 533
 int msAdelanteChico   = 133;     // 10 cm
 // 🚨 2026-09-15 — CANCHA NUEVA, UMBRAL NUEVO. Era 620.
 //
@@ -642,7 +642,7 @@ int pisoRampaIda = 0;
 // numeros de la ida y de la vuelta de aca son los mismos igual).
 bool rampaEnCadaMotor = true;
 const int PASO_RAMPA_RUEDA = 10;            // cuanto sube cada rueda...
-const unsigned long MS_RAMPA_RUEDA = 10;    // ...cada este tiempo (10 cada 10 ms = de 0 a 160 en 0,16 s)
+const unsigned long MS_RAMPA_RUEDA = 15;    // ...cada este tiempo. 24/11: 10 -> 20 -> 15, pedido del equipo (10 cada 15 ms = de 0 a 220 en 0,33 s)
 // El correrse hacia la pelota (kpPersecucion, PWM_MAX_PERSECUCION) sube en
 // el MISMO tiempo que el avance: asi la direccion no cambia mientras
 // arranca, y no hay tiron de costado al salir.
@@ -654,12 +654,12 @@ const unsigned long MS_RAMPA_RUEDA = 10;    // ...cada este tiempo (10 cada 10 m
 // respondiendo se saltea y vuelve directo, como la 0921i.
 bool enderezarAntesDeVolver = true;          // false = vuelve directo despues de la pausa, como la 0921i
 const float GRADOS_DERECHO = 3.0;            // "derecho" = a esto o menos del rumbo del arranque
-const unsigned long MS_TOPE_ENDEREZAR = 1500;   // si no llega en este tiempo, vuelve igual
+const unsigned long MS_TOPE_ENDEREZAR = 3000;   // si no llega en este tiempo, vuelve igual. 24/11: 1500 -> 3000 (a 40 gira mas despacio)
 // La fuerza del giro: grados de error x KP_RUMBO (5), entre estos dos.
 // Menos de 70 no gira. En la estrategia 2 (10/11): 120 -> 85, pedido del
 // equipo ("al enderezarse se pasa").
-const int PWM_MIN_GIRO = 70;
-const int PWM_MAX_GIRO = 85;
+const int PWM_MIN_GIRO = 40;   // 24/11: 70 -> 40, pedido del equipo (todos los giros sobre el eje a 40)
+const int PWM_MAX_GIRO = 40;   // 24/11: 85 -> 40
 const unsigned long MS_FRENO_ENDEREZADO = 150;  // despues de enderezarse frena esto, y recien ahi vuelve
 
 // 🎯 LA VUELTA DEL DESPEJE, mas lenta. En la estrategia 2 (10/11): 110 -> 90
@@ -668,7 +668,7 @@ const unsigned long MS_FRENO_ENDEREZADO = 150;  // despues de enderezarse frena 
 // 🚨 Son SOLO de la vuelta del despeje. potenciaRetroceso (110) y
 // MS_MAX_RETROCESO (1500) quedaron como estaban: los usan el retroceso del
 // arranque, la patrulla y la rutina de ir al medio.
-int potenciaVueltaDespeje = 80;
+int potenciaVueltaDespeje = 100;
 // Tope de la vuelta (es solo un seguro: frena al ver la linea). A 80 tarda
 // mas en llegar que a 110 (en la estrategia 2 la revision vio que a 90 ya
 // cortaba justo con 1500).
@@ -777,8 +777,8 @@ float rumboBase = -1;            // el rumbo que hay que sostener siempre
 // vienen de lo medido el 2026-08-04 en las rectas del cuadrado: con solo
 // proporcional quedaba un error fijo de 7 grados; con el termino acumulado
 // bajo a menos de 2.
-const float KP_RUMBO = 5.0;
-const float KI_RUMBO = 1.5;
+const float KP_RUMBO = 2.5;
+const float KI_RUMBO = 0.0;
 const float LIMITE_INTEGRAL = 30.0;
 // 2026-09-01: subido de 70 a 100. Con 70, durante el despeje (potencia 200)
 // la correccion era demasiado floja para evitar que el robot se torciera.
@@ -816,10 +816,10 @@ const float KP_ACOMODO = 1.5;
 // ⚠️ EL MINIMO NO SE PUEDE BAJAR. No es una perilla de ajuste fino: es lo
 // que hace que el robot se mueva ALGO. Debajo de ~70 las ruedas zumban y
 // no giran, que era exactamente el bug de antes.
-const int   PWM_MIN_ACOMODO = 75;    // era 35: debajo del piso de arranque
-const int   PWM_MAX_ACOMODO = 85;    // era 60, despues 110
+const int   PWM_MIN_ACOMODO = 40;    // 24/11: 75 -> 40, pedido del equipo ("todos los giros sobre el eje de 40"). El 17/11 se midio que girando con las TRES ruedas arranca con 35 (pruebas/velocidad-giro): el "~70" de abajo era de un motor solo
+const int   PWM_MAX_ACOMODO = 40;    // 24/11: 85 -> 40 (igual que el minimo: gira siempre a 40). Era 60, despues 110, despues 85
 const unsigned long MS_ASENTAR_ACOMODO = 300;
-const unsigned long MS_TIMEOUT_ACOMODO = 3000;
+const unsigned long MS_TIMEOUT_ACOMODO = 5000;   // 24/11: 3000 -> 5000, porque a 40 gira mas despacio
 const int MAX_REINTENTOS_ACOMODO = 3;
 
 // ---- 🎯 ENDEREZARSE TAMBIEN CUANDO NO VE LA PELOTA (2026-09-15) ----
@@ -1291,7 +1291,7 @@ const int PWM_BARRIDA = 90;
 bool barridaConTresRuedas = true;
 // La fuerza de cada rueda girando con las tres (como al enderezarse: 70-85).
 //   Si zumba y no gira: subir (85, 90). Si se pasa de cada paso: bajar (no menos de 70).
-const int PWM_BARRIDA_TRES = 80;
+const int PWM_BARRIDA_TRES = 40;
 // +1 = la rueda de atras en + hace SUBIR el rumbo (ver "PARA QUE LADO GIRA").
 // (Con las tres ruedas es el mismo signo: las tres en + tambien lo hacen subir.)
 // Si en la cancha el primer paso sale para la izquierda: -1.
@@ -1367,7 +1367,7 @@ const int MAX_REINTENTOS_A_CERO_BARRIDA = 3;
 //   Si se aleja demasiado del medio del arco: bajar el tope (1000).
 //   No bajar la velocidad de ~75 (parado no arranca).
 const int VEL_COSTADO_BARRIDA = 100;
-const unsigned long MS_TOPE_COSTADO_BARRIDA = 1500;
+const unsigned long MS_TOPE_COSTADO_BARRIDA = 3000;
 // Quieto entre la ida de costado y la vuelta (si la ve aca, tambien la sigue).
 const unsigned long MS_PAUSA_COSTADO_BARRIDA = 300;
 
@@ -1415,7 +1415,8 @@ enum Fase { APAGADO, ARMANDOSE, ESPERANDO, SIGUIENDO,
             ENDEREZAR_DESPEJE, FRENO_ENDEREZADO,
             // 0921k: la barrida (ver "LA BARRIDA").
             BARRIDA_GIRAR, BARRIDA_MIRAR, BARRIDA_A_CERO, BARRIDA_A_CERO_ASENTAR,
-            BARRIDA_COSTADO, BARRIDA_PAUSA, BARRIDA_VOLVER };
+            BARRIDA_COSTADO, BARRIDA_PAUSA, BARRIDA_VOLVER,
+            BARRIDA_FRENO_VIO };   // 24/11: la vio girando -> frena antes de volver a 0
 Fase fase = APAGADO;
 unsigned long t_fase = 0;
 
@@ -1635,7 +1636,7 @@ void aplicar(int v1, int v2, int v3) {
 //
 // Subiendo la potencia de a poco (200 ms hasta el fondo) las ruedas
 // alcanzan a agarrar. Llega a la misma velocidad, sin el tiron.
-const int RAMPA_MOV_PASO = 10;
+const int RAMPA_MOV_PASO = 17;
 const unsigned long RAMPA_MOV_MS = 10;
 int potenciaRampa = 0;
 unsigned long t_rampaMov = 0;
@@ -2412,8 +2413,14 @@ void pelotaVistaEnBarrida(unsigned long ahora, float rel) {
   frenar();
   reintentosACeroBarrida = 0;
   if (fabs(rel) <= GRADOS_DERECHO_BARRIDA) { llegarACeroBarrida(ahora); return; }   // ya esta en 0
-  fase = BARRIDA_A_CERO;
-  if (!empezarGiro(0, ahora)) pausaBarrida(ESPERANDO, msFreno);
+  // 24/11: ANTES de volver a 0, frena MS_FRENO_INVERTIR_BARRIDA (lo mismo
+  // que en las puntas). Si arrancaba a girar para el otro lado enseguida,
+  // la inercia (y el giroscopio que llega un poco tarde) seguian marcando
+  // el giro viejo, girarHaciaObjetivo() lo leia como GIRO_AL_REVES y la
+  // barrida se CORTABA: se enderezaba, quedaba quieto 4 s y volvia a
+  // barrer, con la pelota al costado (lo que vio el equipo el 24/11: "la
+  // detecta, se endereza pero de ahi se queda quieto").
+  fase = BARRIDA_FRENO_VIO; t_fase = ahora;
 }
 
 // Yendo de costado: ¿piso el lateral? El MISMO limite que SIGUIENDO (ver
@@ -3085,6 +3092,18 @@ void loop() {
         pasoBarrida = (pasoBarrida + 1) % CANT_PASOS_BARRIDA;   // y vuelta a empezar, mientras no la vea
         empezarPasoBarrida(ahora);
       }
+      break;
+    }
+
+    case BARRIDA_FRENO_VIO: {       // 2b. 24/11: la vio girando: frena, y recien ahi vuelve a 0
+      ledBarrida(ahora);
+      frenar();
+      if (ahora - t_fase < MS_FRENO_INVERTIR_BARRIDA) break;
+      float r = rumboActual();
+      if (r < 0) { pausaBarrida(ESPERANDO, msFreno); break; }   // sin giroscopio: a esperar
+      if (fabs(diferencia(r, rumboBase)) <= GRADOS_DERECHO_BARRIDA) { llegarACeroBarrida(ahora); break; }
+      fase = BARRIDA_A_CERO;
+      if (!empezarGiro(0, ahora)) pausaBarrida(ESPERANDO, msFreno);
       break;
     }
 

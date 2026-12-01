@@ -139,10 +139,10 @@ delantero mueve las ruedas equivocadas, y al revés.
 | 3 | `RAPIDO_IZQ` | de costado a la izquierda, rápido |
 | 4 | `RAPIDO_DER` | de costado a la derecha, rápido |
 | 5 | `IDA_Y_VUELTA` | rápido a la izquierda y vuelta sin frenar |
-| 6 | `DESPEJE` | el despeje derecho completo, sin pelota: el VIEJO, de la 0.1103 (NO el de la 0921k, ver 16.12) |
+| 6 | `DESPEJE` | el despeje derecho completo, sin pelota: desde el 24/11 **el del partido de HOY** (la 0921k, ver 16.13; antes era el VIEJO de la 0.1103) |
 | 7 | `UBICARSE` | el arranque del partido: atrás hasta la línea, enderezarse y el poquito |
 | 8 | `SEGUIR` | seguir la pelota de costado como el partido (sin despejar; del lateral vuelve solo por tiempo) |
-| 9 | `ATAJAR` | seguir + MIRAR + despejar, como la 0.1103 (la 0921k no mira); el despeje es el VIEJO, el del 6 |
+| 9 | `ATAJAR` | seguir + MIRAR + despejar, como la 0.1103 (la 0921k no mira); el despeje es el VIEJO (NO el del 6 desde el 24/11) |
 | 10 | `IDA` | solo la ida del despeje, frena y se queda (para medir con regla) |
 | L | `LINEA_VERDE` / `LINEA_BLANCO_IZQ` / `LINEA_BLANCO_DER` / `LINEA_GUIADA` | medir los sensores de línea (no mueve) |
 | A | `ANCHO` | medir el ancho / MS_MEDIO_AL_MEDIO (mueve) |
@@ -699,7 +699,7 @@ empujonDeArranque = false`, empieza la medición, manda `#INICIO` y entra en la 
 | 3 | `COSTADO`, lado -1, fuerza `pwmMaxLateral` | ídem 1 | msCostado+3000 | pwmMaxLateral, msCostado, LADO_TRASERA, KP_RUMBO, KI_RUMBO, MAX_CORRECCION_RUMBO, RAMPA_MOV_PASO |
 | 4 | ídem, lado +1 | ídem 2 | msCostado+3000 | los de 3 |
 | 5 | `COSTADO_VUELTA`: -1 a `pwmMaxLateral` durante `msCostado`, se da vuelta **sin frenar** (reinicia la rampa y `lecturasDeLateral`) y va `msCostado` a +1 | al terminar la vuelta, o lateral | 2·msCostado+3000 | los de 3 |
-| 6 | `ADELANTE` con `lateralDelDespeje=0`, `pwmAvanceDespeje=potenciaDespeje`, `msIdaDespeje=msAdelante` (lo mismo que hace `intentarDespejar` al salir derecho) | sigue la cadena del partido: `PAUSA_MEDIO` → `ATRAS_HASTA_LINEA` → `FRENANDO` → `ACOMODANDO`/`ACOMODO_ASENTAR` → `terminarDespeje()` → (`ADELANTE_CHICO`) → al llegar a **`ENFRIANDO`** termina: **q** 500 ms. `como=SIN_LINEA` si el retroceso cortó por `MS_MAX_RETROCESO` | 20000 | potenciaDespeje, msAdelante, frenarAntesDeVolver, MS_ESPERA_ANTES_DE_VOLVER, potenciaRetroceso, msFreno, empujonFinal, potenciaEmpujon, msEmpujonFinal, KP_RUMBO, KI_RUMBO, MAX_CORRECCION_RUMBO |
+| 6 | (2026-11-24, ver 16.13) `arrancarDespejeDeHoy()`: `ADELANTE` con `lateralDelDespeje=0`, `pwmAvanceDespeje=POTENCIA_DESPEJE_0921K` (220), `msIdaDespeje=MS_ADELANTE_0921K` (533) (lo que hace `intentarDespejar` de la 0921k al salir derecho) | la cadena del despeje de HOY (`pasoDelDespejeDeHoy`): `PAUSA_MEDIO` (plano) → `ENDEREZAR_DESPEJE` → `FRENO_ENDEREZADO` → `ATRAS_HASTA_LINEA` → `FRENANDO` → `ACOMODANDO`/`ACOMODO_ASENTAR` → `terminarDespeje()` → (`ADELANTE_CHICO`) → al llegar a **`ENFRIANDO`** termina: **q** 500 ms. `como=SIN_LINEA` si la vuelta cortó por `MS_MAX_VUELTA_DESPEJE` (2500) | 35000 | msFreno, empujonFinal, potenciaEmpujon, KP_RUMBO, KI_RUMBO, MAX_CORRECCION_RUMBO |
 | 7 | `arrancarUbicacion()` → `UBIC_ATRAS` | `UBIC_FRENANDO` → enderezarse → `terminarDespeje()` con `ubicandose` → (`ADELANTE_CHICO` si `avanzarAlUbicarse` y encontró la línea) → al llamar a **`pasarAEsperar()`** termina: **q**. **Sin** la rutina de ir al medio: si en `MS_MAX_RETROCESO` no ve la línea va a `UBIC_FRENANDO` (`como=SIN_LINEA`) | 20000 | potenciaRetroceso, avanzarAlUbicarse, potenciaEmpujon, msEmpujonFinal, msFreno, KP_RUMBO, KI_RUMBO |
 | 8 | `ESPERANDO` | cuando pasaron `msSeguir` **y** está en `ESPERANDO` o `SIGUIENDO` (si está volviendo del lateral, lo deja terminar) → **f** + **q**. Sin despejar. Al pisar el lateral hace la vuelta del partido (`LATERAL_AL_MEDIO` → `MEDIO_AL_AREA` → `UBIC_FRENANDO` → enderezarse → empujón → `pasarAEsperar()`), y ahí **sigue** la prueba | msSeguir+20000 | kpLateral, pwmMinLateral, pwmMaxLateral, ZONA_MUERTA_PELOTA, predecirTrayectoria, msAnticipacionSeguir, volverAlMedioEnElLateral, LADO_TRASERA, msSeguir, KP_RUMBO, KI_RUMBO |
 | 9 | `ESPERANDO` | como el partido: `SIGUIENDO` → `hayQueDespejar()` → `intentarDespejar()` → `MIRANDO` → sale o no; si no sale vuelve a `SIGUIENDO` y reintenta. Termina al llegar a **`ENFRIANDO`** después del primer despeje que SALIÓ (`sale=1`, **q** 500 ms). Si pasan `msSeguir` estando en `ESPERANDO`/`SIGUIENDO` sin haber salido → **f** + **q**, `nota=NO_SALIO`, `como=NO_SALIO` | msSeguir+20000 | umbralCm, umbralDesvio, distanciaParaMirar, medirAntesDeDespejar, MS_ASENTAR_MIRADA, MS_MIRAR, MS_MAX_MIRANDO, MS_DESCANSO_MIRADA, despejeEnDiagonal, predecirEnDiagonal, rendimientoCostado, MAX_ANGULO_DIAGONAL, potenciaDespeje, msAdelante, msSeguir |
@@ -811,10 +811,10 @@ vuelta mas larga 12 ms` y `Grados: NEGATIVO = a la DERECHA, POSITIVO = a la IZQU
 | 3 | `3   COSTADO  izq  (rápido)` | Como el 1 a pwmMaxLateral (la velocidad tope del seguimiento). | Lugar a la IZQUIERDA. |
 | 4 | `4   COSTADO  der  (rápido)` | Como el 2 a pwmMaxLateral. | Lugar a la DERECHA. |
 | 5 | `5   IDA Y VUELTA  (rápido)` | Rápido a la izquierda y se da vuelta SIN frenar, como cuando la pelota cruza siguiéndola. | Lugar a los DOS costados. |
-| 6 | `6   DESPEJE VIEJO` | (2026-11-12) ⚠ El despeje VIEJO, copia de la 0.1103 (MÁS viejo que la 0921i): ida con la rampa general, freno, y la vuelta a potenciaRetroceso (110) arranca de un tirón (sin rampa), sin esperar a quedar plano, y corta a los 1200 ms (la 0921i: 1500). Después se endereza y el empujoncito. Con 666 a 160 la vuelta tarda ~1280 ms: puede cortar antes de la línea (NO es umbralBlanco). El de la 0921k es OTRO (rampa en cada motor, se endereza ANTES de volver, vuelta a 80 con tope 2500, 3 cm más de empujoncito): se prueba con el PARTIDO cargado. | Delante de la línea del área, como juega. Lugar adelante (~40 cm). |
+| 6 | `6   DESPEJE  (el de hoy)` | (2026-11-24, ver 16.13) EL DESPEJE DEL PARTIDO DE HOY (la 0921k), con sus mismos números: derecho a 220 durante 533 ms con la rampa en cada motor (10 cada 15 ms), suelta, espera a quedar PLANO (hasta 800 ms), se endereza ANTES de volver (a 40), vuelve a 100 hasta la línea (tope 2500), se endereza (a 40) y el empujoncito (450 + 70 ms). La ida, la vuelta y los giros están FIJOS en el robot (potenciaDespeje y msAdelante de la tabla no los cambian). (Hasta el 24/11 era el despeje VIEJO de la 0.1103.) | Delante de la línea del área, como juega, SIN pelota adelante (el 6 no mira la cámara). Lugar adelante (~60 cm). |
 | 7 | `7   UBICARSE  (arranque)` | Lo que hace al prender la batería en el partido: atrás hasta la línea, enderezarse y avanzar el poquito. Acá NO hace la rutina del medio si no ve la línea. | A ~20 cm delante de la línea del área. |
 | 8 | `8   SEGUIR  la pelota` | Sigue la pelota de costado como el partido, sin despejar, durante msSeguir. Si pisa el lateral vuelve al medio (acá solo POR TIEMPO: sin buscar la línea del área como la 0921k). | En su lugar de juego. Mové la pelota de un lado al otro, a ~40-60 cm. |
-| 9 | `9   ATAJAR  (despeje VIEJO)` | (2026-11-12) ⚠ Como la 0.1103, NO como la 0921k: la sigue, a distanciaParaMirar frena y MIRA (la 0921k NO mira; para que acá no mire, medirAntesDeDespejar en 0) y sale a umbralCm (en diagonal con despejeEnDiagonal; la 0921k sale derecho). El despeje es el VIEJO, el mismo del 6. El de la 0921k se prueba con el PARTIDO cargado. Si no sale, reintenta. Termina al primer despeje (o a los msSeguir). | En su lugar de juego. Después de la cuenta, tirá la pelota hacia el arco. |
+| 9 | `9   ATAJAR  (despeje VIEJO)` | (2026-11-12) ⚠ Como la 0.1103, NO como la 0921k: la sigue, a distanciaParaMirar frena y MIRA (la 0921k NO mira; para que acá no mire, medirAntesDeDespejar en 0) y sale a umbralCm (en diagonal con despejeEnDiagonal; la 0921k sale derecho). El despeje es el VIEJO (el de la 0.1103), NO el del 6: el despeje de hoy se prueba con el 6. Si no sale, reintenta. Termina al primer despeje (o a los msSeguir). | En su lugar de juego. Después de la cuenta, tirá la pelota hacia el arco. |
 | 10 | `10  IDA  (para medir)` | Solo la ida del despeje (msPruebaIda), frena y se queda. Para medir con regla cuánto sale. Con la rampa general (10 cada 10 ms = la de cada motor de fábrica de la 0921k; si cambian PASO_RAMPA_RUEDA o MS_RAMPA_RUEDA, eso acá no se mide). | Cinta en el frente del chasis. Lugar adelante. |
 
 Además, en el texto de cada uno: `⚠ ` + "El rumbo que sostiene es el de cuando termina la cuenta." +
@@ -1949,6 +1949,8 @@ Los mínimos y máximos son SEGUROS (ninguna fuerza pasa de 255). Las variables 
 - Se cambia SOLO el texto del valor; el comentario queda. Mismo valor (2.870 y 2.87) = no se reescribe:
   sin cambios, el archivo queda idéntico byte a byte (también con CRLF). NUNCA `splitlines()` ni
   `escribir_atomico()` (pasa todo a CRLF): `split("\n")` y bytes.
+- (13/11) LF o CRLF: en esta PC git (`core.autocrlf=true`) deja el `.ino` con CRLF. Cada renglón se queda con su
+  `\r` y `verificar_escritura` controla que el texto nuevo termine los renglones igual (`renglones_de`). Ver 16.12.2.
 - Validar en 3 capas: cada valor (tipo y rango), las reglas (16.4), y `verificar_escritura` (mismos
   renglones, solo cambian esos valores, leyéndolo de nuevo da lo pedido).
 - `guardar_partido`: ruta prohibida (la autoprueba) → huella sha256 (si cambió por afuera:
@@ -2191,7 +2193,7 @@ a él. Desde acá la 0921k es la de HOY, y la 0921j, la 0921i y la 0921g son **V
 | antes de volver | pausa (esperar plano) | pausa + **se endereza en el lugar** (`enderezarAntesDeVolver`: hasta `GRADOS_DERECHO` 3°, a `PWM_MIN_GIRO` 70 .. `PWM_MAX_GIRO` 85, tope `MS_TOPE_ENDEREZAR` 1500, freno `MS_FRENO_ENDEREZADO` 150) | igual |
 | la vuelta del despeje | a `potenciaRetroceso` 110, tope `MS_MAX_RETROCESO` 1500 | a **`potenciaVueltaDespeje` 80**, tope **`MS_MAX_VUELTA_DESPEJE` 2500** (110 y 1500 quedan para el arranque, ir al medio y la patrulla) | igual |
 | el empujoncito después del despeje | `msEmpujonFinal` 450 | igual | **+ `MS_EXTRA_EMPUJON_DESPEJE` 70** (~3 cm más; al arrancar y después de ir al medio / del límite, NO) |
-| sin pelota | la patrulla al lateral a los 20 s (`patrullarSinPelota` SÍ) | igual | **LA BARRIDA** (`barridaActivada` SÍ): a los `MS_SIN_PELOTA_PARA_BARRER` 4 s gira de a 15° (+15, +30, +45, −15, −30, −45, 0), frena y mira; si la ve vuelve a 0 y va de costado para ese lado. **`patrullarSinPelota` quedó en NO** y la patrulla vieja no arranca con la barrida prendida |
+| sin pelota | la patrulla al lateral a los 20 s (`patrullarSinPelota` SÍ) | igual | **LA BARRIDA** (`barridaActivada` SÍ): a los `MS_SIN_PELOTA_PARA_BARRER` 4 s gira de a 15° (+15, +30, +45, −15, −30, −45, 0; ⚠ desde el 13/11 es IDA Y VUELTA, 12 paradas: ver 16.12.2), frena y mira; si la ve vuelve a 0 y va de costado para ese lado. **`patrullarSinPelota` quedó en NO** y la patrulla vieja no arranca con la barrida prendida |
 | `#PARTIDO` | `interruptores=1111111110101` | igual (cambian msAdelante=666 y potenciaDespeje=160) | **`interruptores=1011111110101`** (patrullarSinPelota en 0). Los MISMOS campos |
 
 **Las versiones en `tablero.py`** (1 y 1b): `VERSION_PARTIDO_HOY = "0921k"`; `VERSIONES_PARTIDO_ANTERIORES` = 0921j,
@@ -2226,7 +2228,8 @@ El contrato con `tablero.ino` (sección 2) tampoco cambia: `FECHA_CONTRATO` sigu
 | 7 · AVANZADO | + `MS_RAMPA_RUEDA` (La rampa de cada motor) y La barrida: `MS_MIRAR_CENTRO_BARRIDA`, `GRADOS_TOL_PASO_BARRIDA`, `MS_TOPE_PASO_BARRIDA`, `GRADOS_DERECHO_BARRIDA`, `MS_ASENTAR_BARRIDA`, `MS_PAUSA_COSTADO_BARRIDA`. `PWM_CUENTA_COMO_MOVERSE` gris sin la patrulla vieja |
 
 **Quedan FIJOS en el `.ino`** (no van en la tabla, `FIJOS_DE_LA_0921K`; la autoprueba controla que sigan ahí): el
-arreglo `PASOS_BARRIDA {1, 2, 3, -1, -2, -3, 0}` (pedido: no exponerlo), `SIGNO_GIRO_BARRIDA` (+1, escrito con el "+":
+arreglo `PASOS_BARRIDA {1, 2, 3, -1, -2, -3, 0}` (pedido: no exponerlo; ⚠ el 13/11 pasó a
+`{1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0}`, ida y vuelta: 16.12.2), `SIGNO_GIRO_BARRIDA` (+1, escrito con el "+":
 la barrida se lo da vuelta SOLA si gira al revés, y en la cancha giró bien) y los seguros que el `.ino` dice "no son
 para ajustar": `GRADOS_AL_REVES_BARRIDA` 10, `MAX_VUELTAS_SIGNO_BARRIDA` 3, `GRADOS_MARGEN_BARRIDA` 15 y
 `MAX_REINTENTOS_A_CERO_BARRIDA` 3.
@@ -2271,7 +2274,8 @@ antes cuenta como NO si es de una versión nueva (sin `barridaActivada` = sin ba
   costado tampoco frena en el lateral) · **O25** `MS_ASENTAR_BARRIDA < msFreno` · **N4** (nota) `patrullarSinPelota` SÍ
   con la barrida prendida no hace nada.
 - De la revisión (16.12.1): **O26** (la ida pasa más de la mitad SUBIENDO), **O27** (los giros arrancan con una rampa
-  muy lenta) y **N5** (3 × `GRADOS_PASO_BARRIDA` pasa `GRADOS_MAX_BARRIDA`: el último paso se recorta). O7 con la rampa
+  muy lenta) y **N5** (3 × `GRADOS_PASO_BARRIDA` pasa `GRADOS_MAX_BARRIDA`: el último paso se recorta; desde el 13/11,
+  ida y vuelta, se recortan los de la punta y N5 muestra las 12 paradas: 16.12.2). O7 con la rampa
   de cada motor ya no manda a medir a CANCHA.
 - Con la fábrica de la 0921k sale **solo la N1**, como antes. Confirmar: apagar `barridaActivada` (de fábrica quedaría
   QUIETO).
@@ -2356,6 +2360,10 @@ textos).
    Nota nueva **N5**: con la barrida, si `3 × paso > máximo`, dice cómo quedan los pasos y que la vuelta no es más
    rápida. ⚠ El comentario del `.ino` de la 0921k (línea ~1252, "Si cada vuelta tarda demasiado: subir (20)") tiene el
    mismo error: queda mal, porque ese archivo no se toca.
+   > **Nota (13/11):** desde el 13/11 `PASOS_BARRIDA` es IDA Y VUELTA (`{1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0}`):
+   > son **12 paradas** (no 7) y gira 4 × `GRADOS_MAX_BARRIDA` por vuelta (con 15 y 45: 180°; con 20 y 60, lo de hoy:
+   > 240°). Lo de "subir el paso no apura la vuelta" sigue valiendo, y el comentario del `.ino` ya lo dice bien
+   > ("Subirlo NO apura la vuelta (siempre son 12 paradas...)"). Ver 16.12.2.
 4. **CANCHA 5 / PASAR A PARTIDO podía proponer un `msAdelante` medido a fuerza 200** (el TABLERO arranca con 200
    compilado) para la 0921k, que sale a 160 (con 533 a 160, ~39 cm). Arreglo, solo en `tablero.py`:
    - `_ida` manda antes `=potenciaDespeje <la de PARTIDO>` si el robot tiene otra (y entra en 140..230), como ya hacía
@@ -2383,3 +2391,98 @@ salga sin ellos), el texto de O7, N5 (20 → saltito de 5°, 30 → un paso que 
 `GRADOS_PASO_BARRIDA` / `GRADOS_MAX_BARRIDA` y de MOVIMIENTOS 6, 8 y 9, el aviso y la frase del 6 / 9 con 666 a 160, y en
 la ventana de mentira: IDA manda `=potenciaDespeje 160` antes, las idas guardan la fuerza (y la hoja también), unas idas
 a 200 no entran en la recta ni en PASAR, una ida sin fuerza no vale, y una hoja medida a 200 no pasa.
+
+#### 16.12.2 (13/11) La barrida de ida y vuelta, los valores de hoy y los renglones CRLF
+
+El 13/11 cambió `funciona/partido-0921` (sigue siendo la **0921k**) y el tablero no lo sabía: la autoprueba fallaba.
+Se adaptó el tablero; el `.ino` del partido **NO se tocó** (sha256 `e6b7e713…` igual antes y después) y `tablero.ino`
+tampoco (el contrato sigue `2026-11-09`).
+
+1. **La barrida es IDA Y VUELTA de cada lado** (pedido del equipo). `PASOS_BARRIDA` pasó de `{1, 2, 3, -1, -2, -3, 0}`
+   (7 paradas: de +3 saltaba a −1 y de −3 volvía directo a 0) a `{1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0}`:
+   **12 paradas por vuelta**, frena y mira en CADA una, y en cada 0 (ahora 2 por vuelta) mira `MS_MIRAR_CENTRO_BARRIDA`.
+   Con 20 y 60: +20 +40 +60 +40 +20 0 −20 −40 −60 −40 −20 0. Se cambió A MANO (`registro.txt`: "A MANO (Claude)") y
+   sigue FIJO en el `.ino` (no va en la tabla).
+   - `tablero.py`: `PASOS_BARRIDA_0921K` (y `PASOS_BARRIDA_ANTES_DEL_13_11`), `paradas_de_la_barrida(paso, máx)` (como
+     `empezarPasoBarrida`: pasos × paso, recortado a ±máx), `texto_paradas` y `ms_mirando_por_vuelta` (10 ×
+     `MS_MIRAR_BARRIDA` + 2 × `MS_MIRAR_CENTRO_BARRIDA`: 3 s quieto mirando por vuelta, antes 1,7 s; sin contar los giros).
+   - Textos que decían la secuencia vieja: `barridaActivada`, `GRADOS_PASO_BARRIDA` (12 paradas; apurar la vuelta NO es
+     esto), `GRADOS_MAX_BARRIDA`, `MS_MIRAR_BARRIDA` (la cuenta de la vuelta), `MS_MIRAR_CENTRO_BARRIDA` (2 por vuelta),
+     `MS_TOPE_PASO_BARRIDA` (ya no hay salto de +45 a −15: cada paso gira ~uno, 1200 ms; volver a 0 desde ±60 son 3),
+     **O23** (dice "ida y vuelta") y **N5** (muestra las 12 paradas; si un paso no gira, dice en cuántas).
+   - La autoprueba ya no busca el arreglo viejo con un regex: lee el arreglo del `.ino` y lo compara con
+     `PASOS_BARRIDA_0921K` (si alguien lo cambia, falla y dice qué revisar), y controla el `% CANT_PASOS_BARRIDA`.
+2. **Los valores de hoy**, guardados con el tablero (sello `20261113-095418`): `GRADOS_PASO_BARRIDA` 15 → 20,
+   `GRADOS_MAX_BARRIDA` 45 → 60, `potenciaDespeje` 160 → 200, `msAdelante` 666 → 533. Los de FÁBRICA de la tabla **no
+   cambian** (15 / 45 / 160 / 666): lo de hoy es "cambiado con el tablero" y lo dice el SELLO. Con 20 y 60 (3 × 20 = 60)
+   no sale ni O23 ni N5; con 200 / 533 la ida es lo MEDIDO (~50 cm). Con un sello que no es `fabrica` la autoprueba no
+   compara el de verdad con la tabla (lo avisa), y las pruebas que suponían la fábrica en la copia del de verdad ahora
+   parten de lo que tenga el archivo ("volver a como estaba" con su `msAdelante`, `[−]` en `GRADOS_PASO_BARRIDA`).
+3. **Los renglones.** Con `core.autocrlf=true` git deja en esta PC TODOS los archivos con CRLF (en el repo quedan LF),
+   y va a volver a pasar cada vez que git los toque. La autoprueba fallaba en "el de verdad es LF". Ahora:
+   - `renglones_de(datos)` → `LF` / `CRLF` / `mezclados` / `ninguno`. El de verdad puede ser LF o CRLF, todo igual.
+   - Leer y guardar ya respetaban los renglones (`split("\n")`: cada renglón se queda con su `\r` y cambian solo las
+     columnas del número; la copia son los bytes exactos). Se sumó: `verificar_escritura` rechaza un texto con otra
+     cantidad de `\r` u otro estilo; `leer_partido` deja los comentarios (`restos`) sin el `\r`; `anotar_registro`
+     sigue con LF si el `registro.txt` ya era todo LF (si no, CRLF, como siempre); los regex sobre el código del partido
+     lo leen con los renglones pasados a LF.
+   - Pruebas nuevas, con archivos SINTÉTICOS en la temporal (nunca el de verdad): `renglones_de`; CRLF lee lo mismo que
+     LF; la 3ra capa rechaza un `\r` de menos o de más; uno mezclado cambia solo el número; con un sintético LF y uno
+     CRLF, `guardar_partido` con lo de hoy cambia SOLO esos 4 renglones y el del SELLO, queda todo LF o todo CRLF, la
+     copia tiene los bytes de antes, el registro anota los 4 y "volver a como estaba" los vuelve sin tocar los
+     renglones; el registro LF sigue LF y el CRLF sigue CRLF; y la pestaña PARTIDO guarda sin cambiar los renglones.
+
+**La autoprueba**: OK con 5287 verificaciones. Compilan `pruebas/tablero` y `funciona/partido-0921` (sin cargar).
+
+**Lo que NO se hizo / queda:** nada se probó con el robot. La vuelta de la barrida ahora es más larga (12 paradas, 3 s
+quieto mirando más los giros): si el juez lo ve lento, bajar `MS_MIRAR_BARRIDA`. El encabezado del `.ino` ("** 13/11")
+dice que "el tablero todavía espera la lista vieja": ya no es cierto, pero ese archivo no se toca (cambiarlo cuando se
+pueda).
+
+### 16.13 MOVIMIENTOS 6 = EL DESPEJE DEL PARTIDO DE HOY (2026-11-24)
+
+Pedido del equipo: "actualizá el tablero a este despeje", **solo MOVIMIENTOS 6**. Ahora el 6 hace el despeje de
+`funciona/partido-0921` (la 0921k, sello `20261124-202558`), copiado a `tablero.ino` con sus mismos números (sección
+"EL DESPEJE DE HOY": `arrancarDespejeDeHoy()` y `pasoDelDespejeDeHoy()`). Esto reemplaza lo de 16.12 ("se dejó el
+VIEJO") para el 6. El `.ino` del partido NO se tocó, y la pestaña PARTIDO tampoco.
+
+- **Qué hace:** sale derecho y sin pelota (`intentarDespejar` con lateral 0) a 220 durante 533 ms con la rampa en
+  cada motor (10 cada 15 ms) → suelta y espera a quedar PLANO (1,5°, 100 ms seguidos, mínimo 300 y máximo
+  800 ms; la inclinación "de siempre" la aprende durante la CUENTA, quieto en el piso, como el partido mientras
+  espera) → se endereza antes de volver (`ENDEREZAR_DESPEJE`, a 40, hasta 3° o 3000 ms) → frena 150 ms
+  (`FRENO_ENDEREZADO`) → vuelve a `potenciaVueltaDespeje` (100) hasta la línea (tope `MS_MAX_VUELTA_DESPEJE` 2500)
+  → frena `msFreno` → se endereza con las tres ruedas (`ACOMODANDO`, a 40, hasta 5000 ms, 3 reintentos) →
+  empujoncito 450 + 70 ms → `ENFRIANDO` → **q** y `#R` / `#USADOS` / `#FIN` como los demás.
+- **Los números:** los que `#V` ya tenía con el MISMO valor se usan de ahí (`msFreno`, `potenciaEmpujon`,
+  `potenciaRetroceso`, `empujonFinal`, `KP_RUMBO`...): si se cambian desde la ventana, el 6 los usa. Los demás son
+  constantes del `.ino`; los que ya existían con el valor de la 0.1103 llevan `_0921K` (`POTENCIA_DESPEJE_0921K`
+  220 y `MS_ADELANTE_0921K` 533: el `potenciaDespeje` (200) y el `msAdelante` (383) de la tabla el 6 NO los usa;
+  `MS_EMPUJON_FINAL_0921K` 450; los del enderezado a 40). En `tablero.py` están en `DESPEJE_DEL_6`, y la autoprueba compara los tres: `tablero.ino`,
+  `DESPEJE_DEL_6` y el partido de verdad (solo leído). Si el partido cambia su despeje, la autoprueba lo avisa.
+- **El contrato NO cambió:** la misma lista `#V`, la misma `FECHA_CONTRATO` (`2026-11-09`), el mismo `#R`. Las dos
+  fases nuevas usan letras que ya existían (`ENDEREZAR_DESPEJE` = **e**, `FRENO_ENDEREZADO` = **f**) y van ANTES de
+  `COSTADO` en el enum (si no, `observarPartido()` no las mira). Lo único: el tope del 6 pasó de 20000 a **35000**
+  (lo peor del despeje de hoy suma ~30 s con 4 enderezadas de 5,3 s); llega en el `#INICIO`, como siempre.
+  `atrasms` también cuenta la vuelta que arranca después de enderezarse, y "no vio la línea" usa 2500 en el 6.
+- **PARAR:** cualquier tecla lo frena en todas las fases (es el `loop()` de siempre), y cada fase nueva tiene su tope.
+- **El 9 (ATAJAR) y el 10 (IDA) NO cambiaron:** siguen con el despeje VIEJO (0.1103). Se eligió así porque el equipo
+  pidió solo el 6 y el 9 es todo de la 0.1103 (mira, sale en diagonal). El 9 lo dice: "NO el del 6".
+- **`tablero.py`:** los textos del 6 (botón `6   DESPEJE  (el de hoy)`, título, qué hace, números) y del 9; el aviso y
+  la explicación del despeje VIEJO ahora son solo del 9; los consejos del 6 (torcerse en la pausa / al arrancar para
+  atrás) dicen lo de hoy, igual en el robot y en el robot de mentira; el robot de mentira hace el despeje de hoy en
+  el 6 (i 533, p, e, f, a, f, e, c, f, q).
+- **Ojo:** mientras se hacía esto el partido cambió CUATRO veces (`registro.txt`, "A MANO (Claude, 24/11...)"): a las
+  20:09 `potenciaVueltaDespeje` 80 → 100 y `VEL_COSTADO_BARRIDA` 100 → 150; a las 20:16 `MS_RAMPA_RUEDA` 10 → 20,
+  `potenciaDespeje` 200 → 220 y `kpLateral` 11,5 → 15 (sello `20261124-201604`); a las 20:24 `MS_RAMPA_RUEDA`
+  20 → 15 (sello `20261124-202419`) y a las 20:25 `VEL_COSTADO_BARRIDA` 150 → 100 (sello `20261124-202558`, que no
+  es del despeje). El 6 copia el de las 20:25 (sale a 220, rampa 10 cada 15 ms = de 0 a 220 en 0,33 s, vuelve a
+  100). Si cambia otra vez, la autoprueba lo dice (y hay que copiarlo de nuevo).
+- **Sin pelota:** en el partido `perseguirEnElDespeje` está en `true` (si ve la pelota, en la ida se corre hacia
+  ella). El 6 no mira la cámara y va derecho: es igual al partido solo SIN pelota adelante.
+- **La autoprueba:** sigue fallando en "el programa de partido" (y, más adelante, en "la pestaña PARTIDO") por cosas
+  que NO son del 6: la barrida del partido ya no es la que dicen los textos (`PASOS_BARRIDA` = {6, −6}) y los giros a
+  40 están fuera de los rangos de la pestaña PARTIDO (`PWM_MIN_GIRO` 70..120). Eso es adaptar la pestaña PARTIDO:
+  otro trabajo. Lo del 6 (MOVIMIENTOS, el robot de mentira, la ventana, y la comparación del 6 con el partido de
+  verdad) pasa. Como la autoprueba corta en la primera falla, "la línea de versión", "la carga" y "la pestaña
+  PARTIDO" no llegan a correr: la autoprueba NO da OK hoy. `tablero.ino` compila (sin cargar).
+  **Nada se probó con el robot.**

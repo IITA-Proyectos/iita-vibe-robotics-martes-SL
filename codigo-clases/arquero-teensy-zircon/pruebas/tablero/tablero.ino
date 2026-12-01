@@ -32,15 +32,14 @@
      4 RAPIDO_DER    de costado a la DERECHA a pwmMaxLateral
      5 IDA_Y_VUELTA  rapido a la izquierda y se da vuelta SIN frenar
      6 DESPEJE       el despeje derecho completo, sin pelota.
-                     (2026-11-12) Es el despeje VIEJO, el de la 0.1103 (MAS
-                     viejo que la 0921i): ida con la rampa general, freno
-                     MS_ESPERA_ANTES_DE_VOLVER, y la vuelta a potenciaRetroceso
-                     sale de un tiron (sin rampa), sin esperar a quedar plano,
-                     y corta a los MS_MAX_RETROCESO 1200 (la 0921i: 1500). El
-                     de la 0921k (la de jugar: rampa en cada motor, se
-                     endereza ANTES de volver, vuelta a 80, tope 2500, 3 cm
-                     mas de empujoncito) NO esta copiado aca a proposito: se
-                     prueba con el PARTIDO cargado. Ver DISENO.md 16.12.
+                     (2026-11-24) Es EL DESPEJE DEL PARTIDO DE HOY (la 0921k
+                     de funciona/partido-0921, sello 20261124-202558), COPIA
+                     con sus mismos numeros: ida a 220 durante 533 ms con
+                     la rampa en cada motor, espera a quedar plano, se
+                     endereza ANTES de volver (a 40), vuelve a 100 hasta la
+                     linea (tope 2500), se endereza (a 40) y el empujoncito
+                     (450 + 70 ms). Ver "EL DESPEJE DE HOY" y DISENO.md 16.13.
+                     (Hasta el 24/11 era el VIEJO de la 0.1103.)
      7 UBICARSE      el arranque del partido: atras hasta la linea, enderezarse
                      y el poquito (SIN la rutina de ir al medio)
      8 SEGUIR        seguir la pelota de costado como el partido, sin despejar.
@@ -48,8 +47,8 @@
                      buscar la linea del area como la 0921k)
      9 ATAJAR        seguir + MIRAR + despejar, como la 0.1103 (NO como la
                      0921k: la 0921k no mira y sale derecho). El despeje es
-                     el VIEJO, el mismo del 6. Termina en el primer despeje
-                     que sale
+                     el VIEJO (0.1103), NO el del 6 (el 6 es el de hoy desde
+                     el 24/11). Termina en el primer despeje que sale
     10 IDA           solo la ida del despeje (msPruebaIda): frena y se queda,
                      para medir con regla cuanto sale
    LAS 6 MEDICIONES DE CANCHA
@@ -300,6 +299,10 @@ enum Fase { APAGADO, ARMANDOSE, ESPERANDO, SIGUIENDO,
             MEDIO_ADELANTE, MEDIO_AL_LATERAL_2, MEDIO_AL_MEDIO,
             MEDIO_AL_AREA, MEDIO_DESPEGARSE,
             LATERAL_AL_MEDIO, MIRANDO,
+            // (2026-11-24) las dos del despeje de hoy (MOVIMIENTOS 6), con
+            // el nombre del partido. Van ANTES de COSTADO a proposito: asi
+            // observarPartido() tambien las mira.
+            ENDEREZAR_DESPEJE, FRENO_ENDEREZADO,
             // ---- TABLERO (2026-11-03): las fases de la prueba ----
             COSTADO, COSTADO_VUELTA,     // 1 a 5 (de ajustar-movimientos)
             P_FRENO, P_QUIETO,           // el freno y el quieto del final
@@ -1784,6 +1787,357 @@ void pasoDelPartido(unsigned long ahora) {
 
 
 // =====================================================================
+//   EL DESPEJE DE HOY (MOVIMIENTOS 6) — COPIA del partido
+//   funciona/partido-0921/partido-0921.ino (la 0921k, sello 20261124-202558)
+//   2026-11-24, pedido del equipo: "actualiza el tablero a este despeje"
+// =====================================================================
+//   Es lo que hace intentarDespejar() del partido saliendo DERECHO (sin
+//   pelota, lateral 0) y despues los casos ADELANTE, PAUSA_MEDIO,
+//   ENDEREZAR_DESPEJE, FRENO_ENDEREZADO, ATRAS_HASTA_LINEA, FRENANDO,
+//   ACOMODANDO, ACOMODO_ASENTAR y ADELANTE_CHICO de su loop(). Los
+//   interruptores estan como los tiene el partido hoy (rampaEnCadaMotor,
+//   esperarPlanoAntesDeVolver y enderezarAntesDeVolver en true): se copio
+//   SOLO ese camino.
+//   LOS NUMEROS son los del partido de hoy:
+//   - los que la tabla del tablero (#V) ya tiene con el MISMO valor se usan
+//     de ahi: msFreno (200), potenciaEmpujon (100), potenciaRetroceso (110),
+//     empujonFinal, umbralBlanco, KP_RUMBO, KI_RUMBO, MAX_CORRECCION_RUMBO...
+//     Si se cambian desde la ventana, el 6 los usa.
+//   - los demas son FIJOS, aca abajo. Los que el tablero ya tenia con OTRO
+//     valor (los de la 0.1103) llevan "_0921K" al final, para no cambiarle
+//     nada a los otros movimientos: el 6 NO usa potenciaDespeje (200) ni
+//     msAdelante (383) de la tabla, usa POTENCIA_DESPEJE_0921K = 220 y
+//     MS_ADELANTE_0921K = 533.
+//   El 9 (ATAJAR) y el 10 (IDA) NO usan esto: siguen con el despeje VIEJO.
+//   🚨 SI EL DESPEJE DEL PARTIDO CAMBIA, CAMBIARLO ACA TAMBIEN.
+
+const int           POTENCIA_DESPEJE_0921K    = 220;   // potenciaDespeje del partido. 24/11 20:16: 200 -> 220
+const int           MS_ADELANTE_0921K         = 533;   // msAdelante del partido
+const int           MS_EMPUJON_FINAL_0921K    = 450;   // msEmpujonFinal del partido (~15 cm a 100)
+const unsigned long MS_EXTRA_EMPUJON_DESPEJE  = 70;    // 3 cm mas de empujoncito, SOLO despues del despeje
+const unsigned long MS_PAUSA_MEDIO_0921K      = 300;   // espera MINIMA entre la ida y la vuelta
+const bool          esperarPlanoAntesDeVolver = true;
+const float         GRADOS_PLANO              = 1.5;   // "plano" = a esto o menos de la inclinacion de siempre
+const unsigned long MS_PLANO_SOSTENIDO        = 100;   // ...y quedarse asi este tiempo
+const unsigned long MS_MAX_ESPERA_PLANO       = 800;   // tope: a los 800 ms vuelve igual
+const int           PASO_RAMPA_RUEDA          = 10;    // la rampa de CADA motor: sube 10...
+const unsigned long MS_RAMPA_RUEDA            = 15;    // ...cada 15 ms (24/11 en el partido: 10 -> 20 a las 20:16, 20 -> 15 a las 20:24)
+const bool          enderezarAntesDeVolver    = true;
+const float         GRADOS_DERECHO            = 3.0;   // "derecho" = a esto o menos del rumbo del arranque
+const unsigned long MS_TOPE_ENDEREZAR         = 3000;  // si no llega en este tiempo, vuelve igual
+const int           PWM_MIN_GIRO              = 40;    // 24/11: todos los giros sobre el eje a 40
+const int           PWM_MAX_GIRO              = 40;
+const unsigned long MS_FRENO_ENDEREZADO       = 150;   // despues de enderezarse frena esto, y recien ahi vuelve
+const int           potenciaVueltaDespeje     = 100;   // la vuelta del despeje (NO es potenciaRetroceso). 24/11 20:09: 80 -> 100 en el partido
+const unsigned long MS_MAX_VUELTA_DESPEJE     = 2500;  // tope de la vuelta (es un seguro: frena al ver la linea)
+const int           PWM_MIN_ACOMODO_0921K     = 40;    // enderezarse al final (ACOMODANDO): siempre a 40
+const int           PWM_MAX_ACOMODO_0921K     = 40;
+const unsigned long MS_TIMEOUT_ACOMODO_0921K  = 5000;  // a 40 gira mas despacio
+
+// ---- la rampa de CADA motor (COPIA del partido) ----
+int ruedaActual[3] = {0, 0, 0};   // lo que tiene cada rueda ahora
+unsigned long t_rampaRuedas = 0;
+
+// Las tres ruedas a 0: la proxima vez arrancan de nuevo con su rampa.
+void reiniciarRuedas() {
+  ruedaActual[0] = ruedaActual[1] = ruedaActual[2] = 0;
+  t_rampaRuedas = millis();
+}
+
+// Una rueda: sube de a PASO_RAMPA_RUEDA (si `toca`), baja en el acto, y si
+// cambia de sentido pasa primero por 0.
+int pasoRueda(int actual, int objetivo, bool toca) {
+  if (objetivo == 0) return 0;
+  if ((actual > 0 && objetivo < 0) || (actual < 0 && objetivo > 0)) actual = 0;
+  if (abs(objetivo) <= abs(actual)) return objetivo;
+  if (!toca) return actual;
+  int sube = abs(actual) + PASO_RAMPA_RUEDA;
+  if (sube > abs(objetivo)) sube = abs(objetivo);
+  return (objetivo > 0) ? sube : -sube;
+}
+
+// Como aplicar(), pero cada rueda llega a su fuerza con su propia rampa.
+void aplicarSuave(int v1, int v2, int v3) {
+  unsigned long ahora = millis();
+  bool toca = (ahora - t_rampaRuedas >= MS_RAMPA_RUEDA);
+  if (toca) t_rampaRuedas = ahora;
+  ruedaActual[0] = pasoRueda(ruedaActual[0], v1, toca);
+  ruedaActual[1] = pasoRueda(ruedaActual[1], v2, toca);
+  ruedaActual[2] = pasoRueda(ruedaActual[2], v3, toca);
+  aplicar(ruedaActual[0], ruedaActual[1], ruedaActual[2]);
+}
+
+// ---- la inclinacion: esperar a quedar PLANO antes de volver (COPIA) ----
+// El BNO055 da tres angulos: x es el rumbo, y/z son las dos inclinaciones.
+float incBaseY = 0, incBaseZ = 0;   // la inclinacion "de siempre", quieto en el piso
+bool  hayIncBase = false;
+unsigned long t_planoDesde = 0;     // desde cuando esta plano (0 = no lo esta)
+
+bool leerInclinacion(float &y, float &z) {
+  if (!hayGiroscopo) return false;
+  sensors_event_t e;
+  bno.getEvent(&e);
+  if (e.orientation.x == 0.0 && e.orientation.y == 0.0
+      && e.orientation.z == 0.0) return false;   // mudo
+  y = e.orientation.y;
+  z = e.orientation.z;
+  return true;
+}
+
+// Promedia despacito la inclinacion con el robot quieto.
+// TABLERO (2026-11-24): el partido la aprende en ESPERANDO; aca, durante la
+// CUENTA del 6 (el robot en el piso y quieto: ver pasoDeLaCuenta).
+void aprenderInclinacion() {
+  static unsigned long t_ultima = 0;
+  if (millis() - t_ultima < 20) return;          // 50 veces por segundo sobra
+  t_ultima = millis();
+  float y, z;
+  if (!leerInclinacion(y, z)) return;
+  if (!hayIncBase) { incBaseY = y; incBaseZ = z; hayIncBase = true; return; }
+  incBaseY += 0.02 * diferencia(y, incBaseY);    // diferencia(): por si da la vuelta en 180
+  incBaseZ += 0.02 * diferencia(z, incBaseZ);
+}
+
+// ¿Esta plano AHORA? Si no se puede saber, dice que si (para no trabarse).
+bool estaPlano() {
+  float y, z;
+  if (!hayIncBase || !leerInclinacion(y, z)) return true;
+  return fabs(diferencia(y, incBaseY)) <= GRADOS_PLANO
+      && fabs(diferencia(z, incBaseZ)) <= GRADOS_PLANO;
+}
+
+// La ida: avance + costado + giroscopio, todo por la rampa de CADA motor.
+void avanzarPersiguiendoSuave(int potencia, int lateral) {
+  if (lateralInvertido) lateral = -lateral;
+
+  int c  = correccionDeRumbo();
+  int fr = (lateral * LADO_FRENTE)  / 100;
+  int tr = (lateral * LADO_TRASERA) / 100;
+
+  aplicarSuave(+potencia + fr + c, -potencia + fr + c, -tr + c);
+}
+
+// La vuelta por la misma diagonal, con la rampa de CADA motor.
+void atrasEnDiagonalSuave(int potencia, int lateral) {
+  if (lateralInvertido) lateral = -lateral;
+
+  int c  = correccionDeRumbo();
+  int fr = (lateral * LADO_FRENTE)  / 100;
+  int tr = (lateral * LADO_TRASERA) / 100;
+
+  aplicarSuave(-potencia + fr + c, +potencia + fr + c, -tr + c);
+}
+
+// Arranca la vuelta: las ruedas desde 0 y el giroscopio sin lo de la ida.
+void empezarVueltaDespeje(unsigned long ahora) {
+  fase = ATRAS_HASTA_LINEA; t_fase = ahora;
+  reiniciarRuedas();
+  reiniciarCorreccion();
+}
+
+// Lo que hace intentarDespejar() del partido al salir DERECHO (lateral 0).
+void arrancarDespejeDeHoy(unsigned long ahora) {
+  lateralDelDespeje  = 0;
+  pwmAvanceDespeje   = POTENCIA_DESPEJE_0921K;
+  msIdaDespeje       = (unsigned long)MS_ADELANTE_0921K;
+  fase = ADELANTE; t_fase = ahora;
+  reiniciarRampaMovimiento();   // (pisoRampaIda del partido: 0)
+  reiniciarRuedas();            // cada rueda arranca desde 0
+  reiniciarCorreccion();
+}
+
+// Un paso del despeje de hoy. Lo llama pasoDeLaPrueba() SOLO en el 6. Cada
+// fase tiene su tope, y ademas valen los de siempre: cualquier tecla lo
+// frena (loop) y el tope de la prueba (topeDe). Termina como los demas: al
+// llegar a ENFRIANDO, observarPartido() lo pasa al quieto del final (q).
+void pasoDelDespejeDeHoy(unsigned long ahora) {
+  switch (fase) {
+
+    case ADELANTE: {
+      // Sin pelota y derecho: lateralDelDespeje es 0. OJO: en el partido
+      // perseguirEnElDespeje esta en TRUE: si ve la pelota, en la ida se
+      // corre hacia ella. El 6 no mira la camara y va derecho: es igual al
+      // partido solo SIN pelota adelante. El costado sube en el MISMO
+      // tiempo que el avance (con 0 no cambia nada, se deja como el partido).
+      int lateral = lateralDelDespeje;
+      unsigned long msSubida = (unsigned long)(pwmAvanceDespeje / PASO_RAMPA_RUEDA) * MS_RAMPA_RUEDA;
+      unsigned long dt = ahora - t_fase;
+      if (msSubida > 0 && dt < msSubida) lateral = (int)((long)lateral * (long)dt / (long)msSubida);
+      avanzarPersiguiendoSuave(pwmAvanceDespeje, lateral);
+
+      if (ahora - t_fase >= msIdaDespeje) {
+        parar(); fase = PAUSA_MEDIO; t_fase = ahora;   // SUELTA (como el partido)
+        t_planoDesde = 0;
+      }
+      break;
+    }
+
+    case PAUSA_MEDIO: {
+      parar();
+      // No vuelve hasta que el giroscopio diga que quedo PLANO un ratito.
+      // Minimo MS_PAUSA_MEDIO_0921K, maximo MS_MAX_ESPERA_PLANO.
+      bool listo;
+      if (!esperarPlanoAntesDeVolver) {
+        listo = (ahora - t_fase >= MS_PAUSA_MEDIO_0921K);
+      } else {
+        if (estaPlano()) { if (t_planoDesde == 0) t_planoDesde = ahora; }
+        else             t_planoDesde = 0;
+        listo = (ahora - t_fase >= MS_PAUSA_MEDIO_0921K
+                 && t_planoDesde != 0 && ahora - t_planoDesde >= MS_PLANO_SOSTENIDO)
+             || (ahora - t_fase >= MS_MAX_ESPERA_PLANO);
+      }
+      if (listo) {
+        // Antes de volver, se endereza. Sin giroscopio respondiendo se
+        // saltea: vuelve directo.
+        if (enderezarAntesDeVolver && enderezarActivado && rumboBase >= 0
+            && giroscopoRespondiendo) {
+          fase = ENDEREZAR_DESPEJE; t_fase = ahora;
+          reiniciarRuedas();            // el giro tambien arranca con la rampa de cada motor
+          reiniciarCorreccion();
+        } else {
+          empezarVueltaDespeje(ahora);
+        }
+      }
+      break;
+    }
+
+    // Girar en el lugar hasta quedar mirando igual que al arrancar.
+    case ENDEREZAR_DESPEJE: {
+      float r = rumboActual();
+      // Si el giroscopio se cayo justo ahora, no se puede enderezar: vuelve.
+      float e = (r < 0) ? 0 : diferencia(rumboBase, r);
+      if (fabs(e) <= GRADOS_DERECHO || ahora - t_fase >= MS_TOPE_ENDEREZAR) {
+        frenar();                       // y frena un ratito antes de volver
+        fase = FRENO_ENDEREZADO; t_fase = ahora;
+        break;
+      }
+      int g = (int)(e * KP_RUMBO);
+      if (abs(g) < PWM_MIN_GIRO) g = (e > 0) ? PWM_MIN_GIRO : -PWM_MIN_GIRO;
+      if (abs(g) > PWM_MAX_GIRO) g = (e > 0) ? PWM_MAX_GIRO : -PWM_MAX_GIRO;
+      aplicarSuave(g, g, g);     // las tres para el mismo lado = girar en el lugar
+      break;
+    }
+
+    case FRENO_ENDEREZADO:
+      frenar();
+      if (ahora - t_fase >= MS_FRENO_ENDEREZADO) empezarVueltaDespeje(ahora);
+      break;
+
+    case ATRAS_HASTA_LINEA: {
+      // Por la misma diagonal (aca derecho: lateral 0), a potenciaVueltaDespeje.
+      int lateralVuelta = -(lateralDelDespeje * potenciaVueltaDespeje)
+                          / pwmAvanceDespeje;
+      atrasEnDiagonalSuave(potenciaVueltaDespeje, lateralVuelta);
+
+      if (algunoDeAtrasVeBlanco()) {
+        // FRENAR, no soltar: se detiene practicamente donde la vio.
+        frenar();
+        // La rampa general queda en potenciaRetroceso: el empujon sale de
+        // una a potenciaEmpujon (como el partido).
+        potenciaRampa = potenciaRetroceso;
+        fase = FRENANDO; t_fase = ahora;
+        break;
+      }
+      // Freno de emergencia: el tope de la vuelta es MS_MAX_VUELTA_DESPEJE.
+      if (ahora - t_fase >= MS_MAX_VUELTA_DESPEJE) {
+        frenar();
+        potenciaRampa = potenciaRetroceso;
+        fase = FRENANDO; t_fase = ahora;
+      }
+      break;
+    }
+
+    case FRENANDO:
+      if (ahora - t_fase >= msFreno) {
+        parar();
+        fase = ACOMODANDO; t_fase = ahora;
+        reintentosAcomodo = 0; pwmAcomodoAplicado = 0; t_rampa = ahora;
+      }
+      break;
+
+    case ACOMODANDO: {
+      if (!enderezarActivado) { terminarDespeje(); break; }
+      float r = rumboActual();
+      if (rumboBase < 0 || r < 0) {
+        terminarDespeje();
+        break;
+      }
+      float error = diferencia(rumboBase, r);
+      if (fabs(error) <= TOLERANCIA_ACOMODO) {
+        frenar(); fase = ACOMODO_ASENTAR; t_fase = ahora;
+        break;
+      }
+      if (ahora - t_fase >= MS_TIMEOUT_ACOMODO_0921K) {
+        frenar();
+        fase = ACOMODO_ASENTAR; t_fase = ahora;
+        break;
+      }
+      int pwm = (int)(fabs(error) * KP_ACOMODO);
+      if (pwm > PWM_MAX_ACOMODO_0921K) pwm = PWM_MAX_ACOMODO_0921K;
+      if (pwm < PWM_MIN_ACOMODO_0921K) pwm = PWM_MIN_ACOMODO_0921K;
+      // arranque suave: las tres de golpe dejan mudo al giroscopio
+      if (pwm < pwmAcomodoAplicado) pwmAcomodoAplicado = pwm;
+      else if (ahora - t_rampa >= RAMPA_MS) {
+        t_rampa = ahora;
+        pwmAcomodoAplicado += RAMPA_PASO;
+        if (pwmAcomodoAplicado > pwm) pwmAcomodoAplicado = pwm;
+      }
+      int g = (error > 0) ? pwmAcomodoAplicado : -pwmAcomodoAplicado;
+      aplicar(g, g, g);          // las tres parejas = rotacion pura
+      break;
+    }
+
+    case ACOMODO_ASENTAR: {
+      // Esperar que pase la inercia ANTES de volver a medir, con el freno.
+      if (ahora - t_fase < msFreno) { frenar(); break; }
+      parar();
+      if (ahora - t_fase < MS_ASENTAR_ACOMODO) break;
+      float error = diferencia(rumboBase, rumboActual());
+      if (fabs(error) > TOLERANCIA_ACOMODO
+          && reintentosAcomodo < MAX_REINTENTOS_ACOMODO) {
+        reintentosAcomodo++;
+        pwmAcomodoAplicado = 0; t_rampa = ahora;
+        fase = ACOMODANDO; t_fase = ahora;
+      } else {
+        terminarDespeje();
+      }
+      break;
+    }
+
+    case ADELANTE_CHICO:
+      // El empujoncito, con los 3 cm de mas del despeje (en el 6 nunca es el
+      // del arranque). El delay(msFreno) es del partido y no cuenta como
+      // hueco (M10, ver observarPartido).
+      adelanteControlado(potenciaEmpujon);
+      if (ahora - t_fase >= (unsigned long)MS_EMPUJON_FINAL_0921K + MS_EXTRA_EMPUJON_DESPEJE) {
+        frenar();
+        delay(msFreno);
+        parar();
+        fase = ENFRIANDO; t_fase = ahora;
+      }
+      break;
+
+    case ENFRIANDO:              // (observarPartido ya lo pasa al quieto del final)
+      parar();
+      break;
+
+    default:
+      break;
+  }
+
+  // AVISO "ESTOY SIN GIROSCOPIO", igual que al final de pasoDelPartido (M13).
+  if (ahora - t_chequeoGiro >= 200) {
+    t_chequeoGiro = ahora;
+    rumboActual();                 // actualiza giroscopoRespondiendo
+  }
+  bool sinRumbo = (!hayGiroscopo) || (!giroscopoRespondiendo) || (rumboBase < 0);
+  if (sinRumbo) {
+    digitalWrite(PIN_AVISO, ((ahora / MS_PARPADEO_AVISO) % 2) ? HIGH : LOW);
+  }
+}
+
+
+// =====================================================================
 //   LOS INTENTOS DE LA 9 (el renglon #MIRE)
 // =====================================================================
 
@@ -1899,7 +2253,8 @@ char letraDeFase(Fase f) {
     case PAUSA_MEDIO:                             return 'p';
     case ATRAS_HASTA_LINEA: case UBIC_ATRAS:
     case P_FONDO:                                 return 'a';
-    case ACOMODANDO: case ACOMODO_ASENTAR:        return 'e';
+    case ACOMODANDO: case ACOMODO_ASENTAR:
+    case ENDEREZAR_DESPEJE:                       return 'e';
     case ADELANTE_CHICO:                          return 'c';
     case MEDIO_DESPEGARSE: case MEDIO_AL_LATERAL: case MEDIO_ALEJARSE:
     case MEDIO_AL_FONDO: case MEDIO_ADELANTE: case MEDIO_AL_LATERAL_2:
@@ -2037,10 +2392,12 @@ void observarPartido(Fase antes, unsigned long tAntes, unsigned long ahora, bool
 
   if (antes != fase) {
     if (antes == ADELANTE && fase == PAUSA_MEDIO) idaMs = enPrueba;
-    if (antes == PAUSA_MEDIO && fase == ATRAS_HASTA_LINEA) atrasMs = enPrueba;
+    // (2026-11-24) en el 6 la vuelta arranca despues de enderezarse (FRENO_ENDEREZADO)
+    if ((antes == PAUSA_MEDIO || antes == FRENO_ENDEREZADO) && fase == ATRAS_HASTA_LINEA) atrasMs = enPrueba;
     if (antes == ATRAS_HASTA_LINEA && fase == FRENANDO) {
-      // Freno por la linea o por el tope de MS_MAX_RETROCESO.
-      bool vio = (ahora - tAntes < MS_MAX_RETROCESO) || algunoDeAtrasVeBlanco();
+      // Freno por la linea o por el tope (en el 6, MS_MAX_VUELTA_DESPEJE).
+      unsigned long topeVuelta = (prueba == 6) ? MS_MAX_VUELTA_DESPEJE : MS_MAX_RETROCESO;
+      bool vio = (ahora - tAntes < topeVuelta) || algunoDeAtrasVeBlanco();
       if (vio) { lineaMs = ahora - tAntes; if (lineaMs == 0) lineaMs = 1; }
       else     { lineaMs = 0; sinLinea = true; }
     }
@@ -2280,7 +2637,10 @@ void mandarConsejos(const DatosMov &d, bool apagado) {
         Serial.print("% del tiempo y no alcanzo: subir MAX_CORRECCION_RUMBO de a 10 (ahora ");
         Serial.print(MAX_CORRECCION_RUMBO); Serial.print("), o ir mas despacio."); finDeLinea();
       } else if (despeje && d.idams <= d.picoms && d.picoms < d.atrasms) {
-        if (frenarAntesDeVolver) {
+        if (n == 6) {
+          // (2026-11-24) el despeje de hoy: suelta, espera a quedar plano y se endereza antes de volver
+          consejo("Se torcio entre la ida y la vuelta (en la pausa o enderezandose; ahi no corrige con el rumbo). Igual se endereza ANTES de volver: si la vuelta salio derecha, no hay nada que tocar. Anotarlo en la bitacora.");
+        } else if (frenarAntesDeVolver) {
           Serial.print("#CONSEJO Se torcio en la PAUSA, frenado al terminar la ida (ahi no corrige): probar MS_ESPERA_ANTES_DE_VOLVER de a 25 (ahora ");
           Serial.print(MS_ESPERA_ANTES_DE_VOLVER); Serial.print(")."); finDeLinea();
         } else {
@@ -2288,8 +2648,10 @@ void mandarConsejos(const DatosMov &d, bool apagado) {
         }
       } else if (despeje && d.picoms >= d.atrasms
                  && (unsigned long)d.picoms < (unsigned long)d.atrasms + 300) {
-        // 2026-11-12 (revision): la 0921k SI reinicia la rampa ahi; el que no es este despeje VIEJO.
-        consejo("Se torcio al ARRANCAR PARA ATRAS: en este despeje VIEJO la vuelta sale sin rampa (la 0921k si la reinicia). No hay numero para eso aca: anotarlo en la bitacora.");
+        // 2026-11-12 (revision): la 0921k SI reinicia la rampa ahi; el que no es el despeje VIEJO (el del 9).
+        // (2026-11-24) el 6 es el de hoy: su vuelta SI sale con rampa (en cada motor).
+        if (n == 6) consejo("Se torcio al ARRANCAR PARA ATRAS, aunque la vuelta sale suave (rampa en cada motor, como el partido). No hay numero para eso aca: anotarlo en la bitacora.");
+        else        consejo("Se torcio al ARRANCAR PARA ATRAS: en este despeje VIEJO la vuelta sale sin rampa (la 0921k si la reinicia). No hay numero para eso aca: anotarlo en la bitacora.");
       } else if (d.picoFase == 'f') {
         consejo("Se tuerce al FRENAR: el freno es igual al del partido, no hay numero para tocar.");
       } else {
@@ -2311,7 +2673,8 @@ void mandarConsejos(const DatosMov &d, bool apagado) {
   }
   // 6. no vio la linea al volver
   if ((n == 6 || n == 7 || n == 9) && d.sinLinea && !tecla && !tope) {
-    Serial.print("#CONSEJO No vio la linea al volver: freno por tiempo ("); Serial.print(MS_MAX_RETROCESO);
+    Serial.print("#CONSEJO No vio la linea al volver: freno por tiempo (");
+    Serial.print(n == 6 ? MS_MAX_VUELTA_DESPEJE : MS_MAX_RETROCESO);   // (2026-11-24) el 6: su tope
     Serial.print(" ms). Mirar umbralBlanco (CANCHA, paso 1) y que haya linea atras."); finDeLinea();
   }
   // 7. el acomodo
@@ -3305,7 +3668,12 @@ unsigned long topeDe(int p) {
   switch (p) {
     case 1: case 2: case 3: case 4: return (unsigned long)msCostado + 3000;
     case 5:           return 2UL * (unsigned long)msCostado + 3000;
-    case 6: case 7:   return 20000;
+    // (2026-11-24) el 6 es el despeje de hoy: lo peor, sumando el tope de
+    // cada fase (ida 533, plano 800, enderezar 3000, freno 150, vuelta 2500,
+    // freno 400, 4 x enderezarse 5300, empujon 520 + 400, quieto 500), son
+    // ~30 s. Con 20000 podia cortarse mientras todavia se enderezaba.
+    case 6:           return 35000;
+    case 7:           return 20000;
     case 8: case 9:   return (unsigned long)msSeguir + 20000;
     case 10:          return (unsigned long)msPruebaIda + 3000;
     case 'L':         return (variante == 'c') ? 50000 : 5000;
@@ -3368,6 +3736,8 @@ void empezarCuenta(int p, char var, bool sinCable) {
   prueba = p;
   variante = var;
   sinCablePedido = sinCable;
+  // (2026-11-24) el 6 aprende la inclinacion "de siempre" de nuevo en esta cuenta
+  if (p == 6) hayIncBase = false;
   Serial.print(">>> "); imprimirCodigo(p); Serial.print(' '); Serial.print(nombreDe(p, var));
   if (noMueve && !sinCable) {
     // !L y !C con cable no mueven: no tienen cuenta.
@@ -3402,6 +3772,9 @@ void pasoDeLaCuenta(unsigned long ahora) {
     tirarLoQueLlego();
     return;
   }
+  // (2026-11-24) el 6: mientras cuenta (quieto en el piso) aprende la
+  // inclinacion de siempre, como el partido mientras espera la pelota.
+  if (prueba == 6) aprenderInclinacion();
   unsigned long pasado = ahora - t_cuenta;
   unsigned long periodo = sinCablePedido ? 1000 : 500;
   while ((unsigned long)avisosCuenta * periodo <= pasado
@@ -3479,11 +3852,15 @@ void arrancarMovimiento() {
     case 4: ladoCostado = +1; velCostado = pwmMaxLateral; fase = COSTADO; break;
     case 5: ladoCostado = -1; velCostado = pwmMaxLateral; fase = COSTADO_VUELTA; break;
     case 6:
+      // (2026-11-24) EL DESPEJE DE HOY (ver "EL DESPEJE DE HOY"): lo que hace
+      // intentarDespejar() del partido al salir derecho.
+      arrancarDespejeDeHoy(ahora);
+      break;
     case 10:
-      // Lo mismo que hace intentarDespejar() al salir derecho.
+      // Lo mismo que hace intentarDespejar() (el VIEJO, de la 0.1103) al salir derecho.
       lateralDelDespeje = 0;
       pwmAvanceDespeje  = potenciaDespeje;
-      msIdaDespeje      = (prueba == 10) ? (unsigned long)msPruebaIda : (unsigned long)msAdelante;
+      msIdaDespeje      = (unsigned long)msPruebaIda;
       fase = ADELANTE;
       break;
     case 7: arrancarUbicacion(); break;
@@ -3522,7 +3899,11 @@ void pasoDeLaPrueba(unsigned long ahora) {
     case P_FONDO: case P_FONDO_FRENO: pasoFondo(ahora); break;
     case P_CAMARA: pasoCamara(ahora); break;
     case P_AREA:   pasoArea(ahora);   break;
-    default:       pasoDelPartido(ahora); break;
+    default:
+      // (2026-11-24) el 6 hace el despeje de HOY; los demas, los pasos del partido 0.1103
+      if (prueba == 6) pasoDelDespejeDeHoy(ahora);
+      else             pasoDelPartido(ahora);
+      break;
   }
   if (modo != MOVIENDO) return;            // termino en esta vuelta
   bool corrigio = leyoGiroEnEstaVuelta;
@@ -3777,10 +4158,10 @@ void ayuda() {
   decir("  !3 RAPIDO_IZQ    de costado a la izquierda a pwmMaxLateral");
   decir("  !4 RAPIDO_DER    de costado a la derecha a pwmMaxLateral");
   decir("  !5 IDA_Y_VUELTA  rapido a la izquierda y vuelta sin frenar");
-  decir("  !6 DESPEJE       el despeje VIEJO (0.1103), sin pelota: NO es el de la 0921k");
+  decir("  !6 DESPEJE       el despeje del PARTIDO DE HOY (0921k), derecho y sin pelota");
   decir("  !7 UBICARSE      atras hasta la linea, enderezarse y el poquito");
   decir("  !8 SEGUIR        seguir la pelota de costado, sin despejar (msSeguir)");
-  decir("  !9 ATAJAR        seguir + MIRAR + despejar (0.1103, despeje VIEJO): tirar la pelota despues de la cuenta");
+  decir("  !9 ATAJAR        seguir + MIRAR + despejar (0.1103, despeje VIEJO, no el del 6): tirar la pelota despues de la cuenta");
   decir("  !10 IDA          solo la ida (msPruebaIda), frena y se queda: medir con regla");
   decir("CANCHA:");
   decir("  !L v / !L i / !L d   la linea 4 s: verde / blanco IZQ / blanco DER (no mueve)");

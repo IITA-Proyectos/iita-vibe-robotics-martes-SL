@@ -10,6 +10,12 @@
    ESTE ES:   una COPIA del programa de partido (funciona/delantero del
               09/11, commit fc557f2) con un SAQUE al arrancar. El de partido
               NO se toco: lo que se cambie aca NO pasa alla (y al reves).
+              [24/11] rehecho sobre el principal del 17/11 (patear rapido) +
+              el saque. El juego normal es el del principal (sus numeros, su
+              patada, su punteria, umbrales 300/300/440); de la copia vieja
+              quedo el saque y el arranque rapido. Lo que cambio respecto de
+              la copia vieja esta marcado [24/11]. La copia vieja (como jugo
+              la Roboliga el 13/11) esta en respaldos/.
    SAQUE:     al arrancar, AL AZAR (SAQUE_AL_AZAR): 20% CENTRO, 40% IZQUIERDA,
               40% DERECHA. [09/11] Es A CIEGAS: no mira la camara.
               [10/11] ANTES mira si ve la pelota (DECIDIR_SACA_O_DEFIENDE):
@@ -45,17 +51,21 @@
 
 // ---- [saque] SAQUE AL ARRANCAR (lo nuevo de esta copia, 09/11) ----
 const bool SAQUE_AL_ARRANCAR           = true;             // false = juega igual que el de partido, sin saque
-const float GRADOS_SAQUE               = 45.0;             // [13/11 en la Roboliga: 60 -> 45, pedido por el equipo] [09/11: era 45] cuanto se tuerce del arco hacia la pared para patear (grados). Cuenta del rebote desde el centro: pared a ~91 cm, arco a ~110 -> ~59. Si rebota antes del arco: subir. Si se pasa: bajar
+const float GRADOS_SAQUE               = 45.0;             // [24/11: 45 -> 60 -> 55 -> 45, pedido por el equipo] [13/11 en la Roboliga: 60 -> 45, pedido por el equipo] [09/11: era 45] cuanto se tuerce del arco hacia la pared para patear (grados). Cuenta del rebote desde el centro: pared a ~91 cm, arco a ~110 -> ~59. Si rebota antes del arco: subir. Si se pasa: bajar
 const bool DECIDIR_SACA_O_DEFIENDE     = true;             // [10/11] al arrancar mira si ve la pelota: si la VE, esta lejos (saca el rival) -> DEFIENDE: patea derecho al frente. Si NO la ve, esta pegada -> SACA (el sorteo de abajo). false = siempre saca
 const unsigned long MS_MIRAR_PELOTA    = 300;              // [10/11] cuanto mira (ms), con la camara ya andando, para decidir si saca o defiende
 const bool SAQUE_AL_AZAR               = true;             // [09/11] cada vez que se prende SORTEA para donde va el saque (los % de abajo). false = siempre para el lado de SAQUE_A_LA_DERECHA
 const int  PROB_SAQUE_CENTRO           = 20;               // [09/11] % de las veces que patea DERECHO al arco (sin torcerse)
 const int  PROB_SAQUE_IZQUIERDA        = 40;               // [09/11] % de las veces a la IZQUIERDA. A la DERECHA va el resto: 100 - 20 - 40 = 40
 const bool SAQUE_A_LA_DERECHA          = true;             // solo con SAQUE_AL_AZAR = false: hacia que pared. [medido 15/09: girando a la DERECHA el rumbo SUBE]. Si se tuerce para el otro lado: cambiar
-const float TOL_SAQUE                  = 8.0;              // grados: "ya mira hacia la pared"
+const float TOL_SAQUE_ANTES            = 15.0;             // [24/11, pedido del equipo: "tolerancia entre 30 y 50"] empuja si le faltan hasta esto para GRADOS_SAQUE (45 - 15 = desde 30). Como llega desde 0, casi siempre empuja apenas pasa por aca
+const float TOL_SAQUE_DESPUES          = 5.0;              // [24/11] ...o si se paso hasta esto (45 + 5 = hasta 50)
 const unsigned long MS_SAQUE_MAX       = 8000;             // si en este tiempo no pateo el saque, se olvida del saque y juega normal (ms)
 const int VEL_SAQUE                    = 230;              // [13/11 en la Roboliga: 255 -> 230, pedido por el equipo] [09/11: era 215] fuerza del golpe del SAQUE (probado en el TABLERO). Si se vuelca: bajar de a 10 o bajar RAMPA_SAQUE_PASO
-const int MS_SAQUE                     = 900;              // [09/11: era 500] cuanto dura el golpe del saque (ms). Mas = la pelota sale mas fuerte, y el robot llega mas cerca de la linea
+const int MS_SAQUE                     = 600;              // [24/11: 900 -> 600, pedido por el equipo] [09/11: era 500] cuanto dura el golpe del saque (ms). Mas = la pelota sale mas fuerte, y el robot llega mas cerca de la linea
+const int VEL_ORBITA_SAQUE             = 55;               // [24/11: 70 -> 55, pedido del equipo: "la orbita se pasa de la pelota, que vaya bien lento"] fuerza de la vuelta alrededor de la pelota en el SAQUE, despues del golpe de arranque. La orbita normal sigue con VEL_ORB_TRASERA. Si se planta y zumba: subir de a 5
+const int VEL_IMPULSO_SAQUE            = 120;              // [24/11: 100 -> 120, pedido del equipo] golpe de arranque de la vuelta del SAQUE (antes usaba el de la orbita normal: 120). Si no arranca: subir
+const int MS_IMPULSO_SAQUE             = 160;              // [24/11: 150 -> 160, pedido del equipo] cuanto dura ese golpe (ms) (antes 300, el de la orbita normal)
 const int RAMPA_SAQUE_PASO             = 15;               // [09/11: era 8] el golpe del saque sube de a esto cada RAMPA_PATADA_MS. 15 = como en el TABLERO, donde se probaron estos numeros. Si se vuelca: 8
 // [09/11] numeros PROPIOS del saque (probados en el TABLERO). La patada normal usa los suyos, mas abajo
 const int TRIM_SAQUE                   = 10;               // compensacion fija del saque. Si se va siempre a la DERECHA: subir. A la IZQUIERDA: bajar
@@ -66,40 +76,81 @@ const int MS_RETROCESO_SAQUE           = 300;              // ...durante esto (m
 const int MS_FRENO_SAQUE               = 200;              // [10/11] al llegar a los grados del saque FRENA esto (ms) y recien ahi patea: sin el envion de la orbita, el golpe no se desvia. 0 = sin freno
 
 // ---- BUSCAR, CENTRAR Y AVANZAR ----
-const int VEL_GIRO_CONTINUO            = 35;                 // [13/11 en la Roboliga: 42 -> 50 -> 42 -> 35 = la del principal, "chocaba la pelota, no frenaba a tiempo"] fuerza del giro buscando. Si zumba y no gira: subir a 45 o 50
-const int VEL_CENT                     = 78;                 // [13/11 en la Roboliga: 94 -> 113 -> 94 -> 78 = la del principal, "chocaba la pelota, no frenaba a tiempo"] fuerza de cada pulsito. Tambien al recentrarla orbitando y al apuntar al cero
-const int VEL_AVANCE                   = 95;                 // [13/11 en la Roboliga: 114 -> 137 -> 114 -> 95 = la del principal, "chocaba la pelota, no frenaba a tiempo"] fuerza yendo hacia la pelota cuando esta LEJOS
-const int VEL_AVANCE_CERCA             = 70;                 // [13/11 en la Roboliga: 84 -> 101 -> 84 -> 70 = la del principal, "chocaba la pelota, no frenaba a tiempo"] fuerza al llegar. Si la empuja al llegar: bajar de a 5, pero debajo de ~70 puede quedarse plantado
-const int XP_FRENAR                    = 90;               // [13/11 en la Roboliga: era 70, "chocaba la pelota, no frenaba a tiempo"] desde estos cm empieza a aflojar, de VEL_AVANCE a VEL_AVANCE_CERCA
+const int VEL_GIRO_CONTINUO            = 35;               // fuerza del giro buscando. Si zumba y no gira: subir a 45 o 50
+const int VEL_CENT                     = 78;               // fuerza de cada pulsito. Tambien al recentrarla orbitando y al apuntar al cero
+const int VEL_AVANCE                   = 95;               // fuerza yendo hacia la pelota cuando esta LEJOS
+const int VEL_AVANCE_CERCA             = 70;               // fuerza al llegar. Si la empuja al llegar: bajar de a 5, pero debajo de ~70 puede quedarse plantado
+const int XP_FRENAR                    = 70;               // [24/11: era 90 (Roboliga 13/11), ahora el del principal] desde estos cm empieza a aflojar, de VEL_AVANCE a VEL_AVANCE_CERCA
 
 // ---- RODEAR LA PELOTA (ORBITA) ----
 const int XP_ORBITA                    = 32;               // a estos cm deja de avanzar y empieza a rodearla. Si la choca al empezar: subir
 const int XP_SUELTA                    = 55;               // si se aleja mas que esto (cm) vuelve a avanzar. Siempre MAYOR que XP_ORBITA
 const int VEL_ORB_IMPULSO              = 120;              // golpe de la rueda trasera para arrancar la orbita
-const int VEL_ORB_TRASERA              = 67;                 // [13/11 en la Roboliga: 80 -> 96 -> 80 -> 67 = la del principal, "chocaba la pelota, no frenaba a tiempo"] fuerza de la vuelta, y al rearrancar despues de recentrar (ahi no hay golpe). Mas = mas rapida. Si se planta: subir
+const int VEL_ORB_TRASERA              = 67;               // fuerza de la vuelta, y al rearrancar despues de recentrar (ahi no hay golpe). Mas = mas rapida. Si se planta: subir
 const unsigned long MS_ORBITA_MAX      = 10000;            // cuanto orbita buscando el arco antes de pasar al plan B (ms)
 
 // ---- PATEAR ----
-const int MS_FRENO_PATADA              = 200;              // [10/11] antes de la patada normal (despues de rodear) FRENA esto (ms): sin el envion de la orbita no se desvia. Mas = mas derecha, pero le da tiempo al rival. 0 = sin freno
-const int VEL_PATADA                   = 190;                // [13/11 en la Roboliga: 190 -> 210 -> 225 -> 240 -> 210 -> 190 (el 09/11 llego a 235), pedido por el equipo, SOLO en esta copia] fuerza del golpe. Mas = llega mas lejos, pero se levanta y vuelca mas facil
-const int MS_PATADA                    = 500;                // [10/11: era 525, pedido por el equipo, SOLO en esta copia] cuanto dura el golpe (ms). Mas = llega mas lejos y se pasa mas cerca de la linea
-const int TRIM_PATADA                  = 6;                  // [10/11: era 9, pedido por el equipo, SOLO en esta copia] compensacion fija. Si se va siempre a la DERECHA: subir. A la IZQUIERDA: bajar
-const float KP_PATADA                  = 5.0;                // [10/11: era 6.5, pedido por el equipo, SOLO en esta copia] corrige por GRADO torcido. Mas = corrige mas fuerte (y puede zigzaguear)
-const float KD_PATADA                  = 0.3;               // [09/11: era 0.6, pedido por el equipo, SOLO en esta copia] corrige por GRADO/SEGUNDO: frena el giro antes de que crezca (baja el pico)
-const int VEL_RETROCESO                = 100;               // [09/11: era 90, pedido por el equipo, SOLO en esta copia] despues del golpe, marcha atras con esta fuerza...
-const int MS_RETROCESO                 = 400;               // [09/11: era 700, pedido por el equipo, SOLO en esta copia] ...durante esto (ms), y vuelve a buscar
+// [24/11] APAGADO (era 200). En 0 la patada normal sale en el acto, IGUAL que en el
+// principal: ni pasa por FRENA_PATADA. El freno del principal es otro, MS_FRENO_PRE_PATADA
+// (solo al patear al cero). Si se vuelve a prender esto, al patear al cero frena los dos.
+// El SAQUE no usa este: usa MS_FRENO_SAQUE.
+const int MS_FRENO_PATADA              = 0;                // [10/11] antes de la patada normal (despues de rodear) FRENA esto (ms): sin el envion de la orbita no se desvia. Mas = mas derecha, pero le da tiempo al rival. 0 = sin freno
+const int VEL_PATADA                   = 190;              // [09/11: 190 pedido por el equipo. El 08/11 se probo 170 y 190; con 190 se volcaba un poco y habia quedado en 180] fuerza del golpe. Mas = llega mas lejos, pero se levanta y vuelca mas facil
+const int MS_PATADA                    = 450;              // [24/11: era 500, ahora el del principal] cuanto dura el golpe (ms). Mas = llega mas lejos y se pasa mas cerca de la linea
+const int TRIM_PATADA                  = 5;                // [24/11: era 6, ahora el del principal] compensacion fija. Si se va siempre a la DERECHA: subir. A la IZQUIERDA: bajar
+const float KP_PATADA                  = 6.0;              // [24/11: era 5.0, ahora el del principal] corrige por GRADO torcido. Mas = corrige mas fuerte (y puede zigzaguear)
+const float KD_PATADA                  = 0.6;              // [24/11: era 0.3, ahora el del principal] corrige por GRADO/SEGUNDO: frena el giro antes de que crezca (baja el pico)
+const int VEL_RETROCESO                = 110;              // [24/11: era 100, ahora el del principal] despues del golpe, marcha atras con esta fuerza...
+const int MS_RETROCESO                 = 700;              // [24/11: era 400, ahora el del principal] ...durante esto (ms), y vuelve a buscar
 
 // ---- PUNTERIA (con el arco lejos, que es casi siempre) ----
-const float TOL_ANG_LEJOS_PELOTA       = 12.0;             // grados, pelota adelante, con el arco lejos. Tambien para patear al rumbo cero
-const float TOL_ANG_LEJOS_ARCO         = 12.0;             // [09/11: era 8; se probo 15 y quedo en 12, el equipo: tardaba mucho en alinear] grados, punteria con el arco lejos (arco y pelota separados menos que esto -> patea)
+// 12 -> 8 el 17/11, pedido del equipo: las DOS tolerancias en 8. Esta dice
+// cuanto puede estar corrida la PELOTA respecto de donde apunta el robot.
+// A la distancia de patear (32 cm): 8 grados son 4,5 cm de corrimiento, 12 eran
+// 6,8 cm. La pelota mide ~4,3 cm, asi que con 12 podia estar corrida mas de una
+// pelota y media y salia escupida de costado en vez de derecho.
+//
+// ⚠️ ES LA MAS CARA DE APRETAR. El 25/08 se midio que ESTA es la condicion que
+// BLOQUEA la patada: se vieron casos con el arco perfecto (0,3 y 0,8 grados) y
+// la pelota a 21 y 29 grados. Apretarla hace que la patada se cumpla menos
+// seguido. Si el robot orbita y NO patea, esta es la primera que hay que
+// aflojar (volver a 12), no la del rumbo.
+const float TOL_ANG_LEJOS_PELOTA       = 10.0;             // grados, pelota adelante, con el arco lejos. Tambien para patear al rumbo cero. 12 -> 8 -> 10 (17/11). [24/11: en la copia era 12, ahora el del principal]
+const float TOL_ANG_LEJOS_ARCO         = 8.0;              // [24/11: era 12, ahora el del principal] grados, punteria con el arco lejos. Si orbita y no patea: subir a 10 o 12
 
 // ---- RUMBO CERO (plan B: el cero es hacia donde mira AL PRENDER la bateria) ----
-const float VUELTAS_PARA_RUMBO0        = 1.0;              // vueltas alrededor de la pelota sin patear antes del plan B
+// 2026-11-17: 1 -> 0 VUELTAS. Pedido del equipo despues de la Roboliga (3 puntos,
+// tercer puesto): "los equipos mejores patean rapidisimo y nosotros nos demoramos
+// orbitando". Con 0 vueltas el robot NO espera a dar la vuelta: apenas llega a la
+// pelota ya busca quedar mirando al cero y patea.
+//
+// LA LOGICA QUE QUEDA ES LA QUE PENSO EL EQUIPO, y ya estaba programada: lo unico
+// que sobraba era la espera.
+//   1. ve la pelota y va a ella
+//   2. se alinea al CERO con la pelota al frente (TOL_RUMBO 8 grados, con
+//      tolerancia a proposito: pidiendo el cero exacto no llega nunca)
+//   3. si VE el arco alineado, patea al arco — esa condicion se revisa ANTES
+//   4. si no lo ve, patea al cero, salvo que este viendo NUESTRO arco
+//      (VETO_ARCO_PROPIO)
+//
+// ⚠️ ESTO CARGA TODO EL PESO SOBRE EL CERO. Antes, con el cero mal, el robot no
+// pateaba (se quedaba esperando ver el arco); ahora patea convencido hacia donde
+// el cero diga. El 12/10 el cero se corrio en un partido y pateo casi hacia
+// nuestro arco. Por eso VETO_ARCO_PROPIO queda ENCENDIDO, y por eso el ritual
+// pesa: apoyarlo DERECHO mirando al arco rival y recien ahi prender la bateria.
+//
+// SE DESCARTO corregir el cero con la camara: el angulo al arco depende de DONDE
+// ESTA PARADO el robot en la cancha (desde el corner el arco queda al costado,
+// desde el medio al frente), asi que no mide la direccion fija de la cancha que
+// el cero representa. Lo noto el equipo el 17/11.
+//
+// Para volver a lo de la Roboliga: VUELTAS_PARA_RUMBO0 = 1.0
+const float VUELTAS_PARA_RUMBO0        = 0.0;              // 0 = no espera: busca el cero desde que llega a la pelota. [24/11: era 1, ahora el del principal. Mientras rodea para el SAQUE no cuenta: eso no es ORBITANDO]
 
 // ---- LINEA BLANCA (UMBRAL_LINEA se MIDE en cada cancha con grabar-linea: 1 DER, 2 IZQ, 3 DEL) ----
-int UMBRAL_LINEA[3]                    = { 437, 443, 447 }; // [MEDIDO 13/11 en la Roboliga con grabar-linea: verde hasta 123/128/143, blanco desde 751/758/752. Antes 300/300/440] desde que lectura cada sensor dice "esto es blanco". En el verde tienen que leer MENOS que esto
+int UMBRAL_LINEA[3]                    = { 300, 300, 440 }; // [24/11: eran 437/443/447, MEDIDOS el 13/11 en la Roboliga (verde hasta 123/128/143, blanco desde 751/758/752); ahora los de la clase, los del principal] [09/11: DER e IZQ bajados a 300 por el equipo; eran 424/434 del 20/10] desde que lectura cada sensor dice "esto es blanco". En el verde tienen que leer MENOS que esto
 const unsigned long MS_RETROCESO_LINEA = 210;              // al verla, retrocede esto (ms)...
-const int VEL_ESCAPE_FUERTE            = 155;               // [09/11: era 135, pedido por el equipo, SOLO en esta copia] ...con esta fuerza. Mas = se despega mas rapido, pero se levanta
+const int VEL_ESCAPE_FUERTE            = 135;              // [24/11: era 155, ahora el del principal] ...con esta fuerza. Mas = se despega mas rapido, pero se levanta
 const unsigned long MS_CIEGO_LINEA     = 300;              // despues de verla no la mira durante esto (ms). NUNCA menos que MS_RETROCESO_LINEA
 
 // =====================================================================
@@ -123,6 +174,47 @@ const bool ELEGIR_ARCO_AL_ENCENDER     = true;             // true: al prenderse
 const int RAMPA_GIRO_PASO              = 10;               // el giro arranca suave: sube esto de fuerza...
 const unsigned long RAMPA_GIRO_MS      = 10;               // ...cada esta cantidad de ms
 const unsigned long MS_FRENO_AL_VER    = 200;              // al verla frena esto (ms), para no pasarse de largo
+// Al quedar mirando al cero, FRENA esto antes de patear. [17/11, pedido del equipo] [24/11: nuevo en esta copia, del principal]
+// Por que hace falta: llega al cero ORBITANDO, o sea empujando de costado con la
+// rueda trasera. Si patea desde ahi, arranca con velocidad lateral y la pelota
+// sale torcida. Frenando primero, el golpe arranca desde quieto y derecho. Y de
+// paso, cuando termina de frenar vuelve a mirar si sigue alineado: si el envion
+// lo paso de los 8 grados, no patea y sigue acomodandose.
+// En 0 se saca el freno y patea en el acto, como antes.
+// [24/11] El SAQUE no pasa por aca: frena con MS_FRENO_SAQUE.
+const unsigned long MS_FRENO_PRE_PATADA = 200;   // [24/11: 300 -> 200, pedido del equipo]
+// ACOMODARSE AL ARCO. [24/11, pedido del equipo: "que apunte al ARCO, no es necesario que se acomode al 0"]
+// Rodeando la pelota, APENAS VE el arco: frena MS_FRENO_PRE_PATADA (mira bien) y se ACOMODA al
+// arco rodeando la pelota a pulsitos hacia el lado del arco: mas seguido si esta lejos de
+// alinearse (mas de GRADOS_ACOMODA_FINO), mas espaciados cuando esta cerca. No busca el rumbo 0.
+//   - Si se alinea -> patea al ARCO.
+//   - Si en MS_ACOMODA_ARCO no se alinea -> patea donde mira (ya mira para el lado del arco),
+//     con la pelota derecha: si quedo torcida la endereza hasta MS_ACOMODA_EXTRA mas.
+//   - Si pierde el arco mas de MS_ACOMODA_SIN_ARCO (o no pudo enderezar la pelota) -> deja de acomodarse por MS_ACOMODA_PAUSA
+//     y sigue rodeando como siempre: ahi manda el rumbo 0 (patea al quedar mirando al cero).
+// Si NO ve el arco -> el rumbo 0, como antes. En MS_ACOMODA_ARCO = 0 no se acomoda nunca.
+const unsigned long MS_ACOMODA_ARCO     = 2000;    // [24/11: 1000 -> 2000] hasta cuanto se acomoda al arco (ms)
+const int VEL_ORB_ACOMODA               = 120;     // fuerza de cada pulsito de la rueda trasera al acomodarse. Si no se mueve: subir. Si se pasa: bajar
+const int MS_PULSO_ACOMODA              = 40;      // cuanto dura cada pulsito (ms). Mas = se mueve mas por pulsito
+const int MS_ESPERA_ACOMODA             = 120;     // pausa frenada entre pulsitos (ms): es cuando la camara mira
+const float GRADOS_ACOMODA_FINO         = 15.0;    // [24/11] arco y pelota separados mas que esto -> pulsitos seguidos (rapido); menos -> espaciados (fino)
+const int MS_ESPERA_ACOMODA_LEJOS       = 30;      // [24/11] pausa entre pulsitos cuando esta LEJOS de alinearse (ms). Menos = mas rapido
+const unsigned long MS_ACOMODA_SIN_ARCO = 600;     // [24/11, revision] si mientras se acomoda deja de ver el arco, lo espera quieto esto (ms, mas los 300 de MS_GRACIA) antes de cortar. Un arquero que lo tapa a ratos ya no le borra el reloj
+const unsigned long MS_ACOMODA_PAUSA    = 1000;    // [24/11] si dejo de acomodarse sin patear, no vuelve a intentarlo por esto (ms): rodea y usa el rumbo 0
+const unsigned long MS_ACOMODA_EXTRA    = 500;     // si al final la pelota quedo torcida, tiempo de mas para enderezarla antes de patear (ms)
+// PRIORIDAD DE LA CAMARA SOBRE EL CERO. [17/11, pedido del equipo] [24/11: nuevo en esta copia, del principal]
+// Si el robot VE el arco, apuntarle al arco es mejor que apuntarle al cero: el
+// arco es el dato real y el cero es una estimacion a ciegas. Asi que mientras
+// vea el arco, NO patea al cero y sigue acomodandose al arco.
+//
+// PERO CON LIMITE, y no por capricho: el 25/08 se midio que se puede ver el
+// arco perfecto (0,3 grados) y tener la pelota a 29 grados, o sea no poder
+// alinear nunca. Con prioridad absoluta el robot orbitaria hasta que se le
+// acaben los MS_RUMBO0_MAX y volveria a buscar SIN PATEAR, que es peor que
+// patear al cero. Entonces: la camara manda MS_PRIORIDAD_ARCO; si en ese rato
+// no logro apuntarle, se habilita el cero igual.
+// En 0 se saca la prioridad: gana la condicion que se cumple primero, como antes.
+const unsigned long MS_PRIORIDAD_ARCO   = 0;      // [24/11: 2000 -> 0. Con 2000, al pasar por el cero VIENDO el arco no pateaba ni frenaba: seguia rodeando y daba vueltas. Ahora frena en el cero y se ACOMODA al arco (MS_ACOMODA_ARCO)]
 const int VEL_GIRO                     = 95;               // fuerza buscando A PULSOS (solo si BUSCA_CONTINUO = false)
 const int MS_PULSO_BUSC                = 60;               // a pulsos: cuanto dura cada empujon (ms)
 const int MS_ESPERA_BUSC               = 200;              // a pulsos: pausa frenada entre empujones (ms). Menos = barre mas rapido
@@ -142,13 +234,13 @@ const unsigned long MS_PERDIDA_REAL    = 1000;             // solo para el destr
 // ---- ORBITA ----
 const int MS_ORB_IMPULSO               = 300;              // cuanto dura ese golpe (ms), SOLO al entrar a orbitar. Si no arranca: subir esto. Si se planta despues: VEL_ORB_TRASERA
 const int VEL_ORB_FRENTE               = 30;               // las dos de adelante, DEBAJO del piso a proposito para que no giren. Nunca cerca de 70
-const unsigned long MS_AGUANTE_ORBITA  = 1000;             // si deja de verla orbitando, frena y la espera esto (ms) antes de volver a buscar
+const unsigned long MS_AGUANTE_ORBITA  = 400;              // [24/11: 1000 -> 400, pedido del equipo: "se para 2 s y despues busca"] si deja de verla orbitando, frena y la espera esto (ms) antes de volver a buscar
 const float TOL_ANG_ORB_ENTRA          = 18.0;             // grados: si la pelota se corre mas que esto, deja de rodear y la recentra
 const float TOL_ANG_ORB_SALE           = 9.0;              // grados: ya mas derecha que esto, sigue rodeando. Siempre MENOR que ENTRA
 
 // ---- PUNTERIA CON EL ARCO CERCA ----
 const float TOL_ANG_PELOTA             = 8.0;              // grados: la pelota a menos de esto del frente. Solo con el arco CERCA (menos de ARCO_LEJOS_MIN); lejos manda TOL_ANG_LEJOS_PELOTA
-const float TOL_ANG_ALINEADO           = 10.0;             // [09/11: era 8; se probo 15 y 12, quedo en 10] grados: punteria SOLO con el arco CERCA (menos de ARCO_LEJOS_MIN). Lejos manda TOL_ANG_LEJOS_ARCO
+const float TOL_ANG_ALINEADO           = 8.0;              // [24/11: era 10, ahora el del principal] grados: punteria SOLO con el arco CERCA (menos de ARCO_LEJOS_MIN). Lejos (casi siempre) manda TOL_ANG_LEJOS_ARCO
 const int ARCO_LEJOS_MIN               = 50;               // con el arco entre MIN y MAX (cm) se usan las dos de "lejos" de abajo...
 const int ARCO_LEJOS_MAX               = 200;              // ...(200 es el tope de la camara: o sea "de MIN para arriba")
 
@@ -159,7 +251,18 @@ const int RESTA_MAX                    = 120;              // tope de la correcc
 
 // ---- RUMBO CERO (finos) ----
 const unsigned long MS_RUMBO0_MAX      = 15000;            // si en este tiempo (ms) no queda mirando al cero, vuelve a buscar
-const float TOL_RUMBO                  = 12.0;             // grados: "ya estoy mirando al cero"
+// 12 -> 8 el 17/11, pedido del equipo. Es cuanto error de rumbo se acepta para
+// decir "ya estoy mirando al cero" y patear. MAS CHICO = patea mas derecho pero
+// tarda mas en cumplirse; mas grande = patea antes pero mas torcido.
+//
+// Apretarlo tiene sentido justo ahora: con VUELTAS_PARA_RUMBO0 = 0 el robot
+// patea al cero A CIEGAS, sin ver el arco, asi que el angulo con el que sale es
+// el angulo con el que la pelota viaja. 8 grados a 2 metros son unos 28 cm de
+// desvio; 12 grados eran 42 cm, y el arco mide ~45.
+//
+// OJO que este numero tambien lo usa APUNTA_RUMBO0 (el plan B viejo, que gira
+// en el lugar): apretarlo lo hace tardar mas ahi tambien.
+const float TOL_RUMBO                  = 8.0;              // grados: "ya estoy mirando al cero". 12 -> 8 (17/11). [24/11: en la copia era 12, ahora el del principal]
 const unsigned long MS_APUNTAR_MAX     = 6000;             // solo con RUMBO0_ORBITANDO = false: cuanto gira en el lugar buscando el cero (ms)
 
 // ---- LINEA (finos) ----
@@ -291,14 +394,14 @@ unsigned long t_sinAcercarse = 0;  // 0 = el reloj del destrabe esta parado
 unsigned long t_perdidaDesde = 0;  // desde cuando no ve la pelota (0 = la ve)
 unsigned long t_orbSinVerla  = 0;  // idem pero DENTRO de la orbita (0 = la ve)
 bool recentrandoOrbita = false;    // <- la histeresis de la banda de angulo
-bool  giroOrbInvertido  = false;   // [09/11] aprendio en la cancha que "hacia el 0" iba al reves
-bool  giroOrbAprendido  = false;
-float errCeroOrbInicial = 0;       // [09/11] cuanto le faltaba para el 0 al empezar a orbitar...
-float errCeroOrbMin     = 0;       // ...y lo mas cerca que estuvo
 float giradoOrbita   = 0;          // grados de rumbo girados en esta orbita (con signo)
 float rumboOrbPrevio = 0;          // ultima lectura del rumbo, orbitando
 unsigned long t_muestraOrb  = 0;   // cuando se leyo el rumbo por ultima vez, orbitando
 unsigned long t_buscaRumbo0 = 0;   // 0 = espera al arco; si no, desde cuando busca el rumbo cero
+unsigned long t_frenoPrePatada = 0;  // 0 = no esta frenando antes de patear al cero
+unsigned long t_viendoArcoOrb  = 0;  // desde cuando ve el arco orbitando (0 = no lo ve)
+unsigned long t_finAcomodo     = 0;  // [24/11] cuando dejo de acomodarse SIN patear (para la pausa MS_ACOMODA_PAUSA)
+unsigned long t_acomodaArco    = 0;  // [24/11] desde cuando se acomoda al arco (0 = no se esta acomodando)
 int  mejorXp    = 0;               // lo mas cerca que estuvo en este intento
 int  nDestrabes = 0;
 
@@ -479,6 +582,15 @@ void rotarPulsado(bool sentidoA, int vel, int msPulso, int msEspera) {
   else                                                  t_cicloPulso = millis();
 }
 
+// [24/11] Orbita a pulsitos, para acomodarse despacito al arco: rodea msPulso y frena
+// msEspera (la camara mira quieta). Usa el mismo reloj que rotarPulsado.
+void orbitarPulsado(bool sentidoA, int velTrasera, int msPulso, int msEspera) {
+  unsigned long fase = millis() - t_cicloPulso;
+  if (fase < (unsigned long)msPulso)                    orbitar(sentidoA, velTrasera);
+  else if (fase < (unsigned long)(msPulso + msEspera))  frenar();
+  else                                                  t_cicloPulso = millis();
+}
+
 // Giro de busqueda continuo, con rampa para no patinar al arrancar.
 void girarContinuo(bool sentidoA) {
   if (millis() - t_rampaGiro >= RAMPA_GIRO_MS) {
@@ -576,7 +688,9 @@ float rumboActual() {
   bno.getEvent(&evento);
   ultimoRumbo = evento.orientation.x;        // 0..360
 
-  if (millis() - t_chequeoGiro > MS_CHEQUEO_GIRO) {
+  // [24/11] mientras se acomoda al arco (2,5 s como mucho) no pregunta: la pregunta clava el
+  // programa 200 ms y le estiraba los pulsitos. Al terminar el acomodo vuelve a preguntar.
+  if (t_acomodaArco == 0 && millis() - t_chequeoGiro > MS_CHEQUEO_GIRO) {
     t_chequeoGiro = millis();
     uint8_t sys = 0, autotest = 0, err = 0;
     bno.getSystemStatus(&sys, &autotest, &err);
@@ -719,6 +833,7 @@ int rampaPatada(int objetivo) {
 // Cambia de estado. Se decide UNA sola vez al entrar: el rumbo de la patada
 // y el sentido de la orbita (decidirlo en cada vuelta lo hacia patalear).
 void cambiarA(Estado nuevo) {
+  t_acomodaArco = 0;   // [24/11] acomodarse al arco vive solo dentro de ORBITANDO
   if (nuevo == PATEA_ADEL) {
     rumboPatadaValido = giroscopoSano();
     if (rumboPatadaValido) rumboAlPatear = rumboActual();
@@ -728,11 +843,8 @@ void cambiarA(Estado nuevo) {
   if (nuevo == ORBITANDO) { sentidoOrbita = sentidoParaOrbitar();
                             recentrandoOrbita = false; t_orbSinVerla = 0;
                             giradoOrbita = 0; t_buscaRumbo0 = 0; t_muestraOrb = millis();
+                            t_frenoPrePatada = 0; t_viendoArcoOrb = 0; t_finAcomodo = 0;   // [24/11] cada orbita nueva puede acomodarse enseguida
                             if (hayGiroscopo) rumboOrbPrevio = rumboActual(); }
-  if (nuevo == ORBITANDO && hayGiroscopo) {     // [09/11] para ver si va para el lado largo
-    errCeroOrbInicial = fabs(diferencia(rumboCero, rumboActual()));
-    errCeroOrbMin     = errCeroOrbInicial;
-  }
   if (nuevo == SAQUE_GIRA) {                     // [saque] lado de la orbita y cuanto le falta
     sentidoOrbita   = sentidoParaOrbitar();
     errSaqueInicial = fabs(diferencia(rumboSaque, rumboActual()));   // para ver si va para el lado largo
@@ -838,9 +950,31 @@ void setup() {
   Serial.print(" ms  ->  crucero "); Serial.print(VEL_ORB_TRASERA);
   Serial.print("   (max "); Serial.print(MS_ORBITA_MAX / 1000); Serial.println(" s)");
   if (RUMBO0_ORBITANDO && PATEAR_AL_RUMBO0) {
-    Serial.print("orbita: a las "); Serial.print(VUELTAS_PARA_RUMBO0, 0);
-    Serial.print(" vueltas (o "); Serial.print(MS_ORBITA_MAX / 1000);
-    Serial.println(" s) sin patear, patea al quedar mirando al RUMBO CERO");
+    if (VUELTAS_PARA_RUMBO0 <= 0.0) {
+      Serial.print("al llegar a la pelota NO espera: busca el RUMBO CERO ya (");
+      Serial.print(TOL_RUMBO, 0); Serial.print(" grados) con la pelota a ");
+      Serial.print(TOL_ANG_LEJOS_PELOTA, 0); Serial.println(" grados del frente");
+      Serial.println("   si ve el arco alineado patea al ARCO: esa va primero");
+      if (MS_PRIORIDAD_ARCO > 0) {
+        Serial.print("   y mientras VEA el arco no patea al cero por ");
+        Serial.print(MS_PRIORIDAD_ARCO); Serial.println(" ms: manda el arco");
+      }
+      if (MS_FRENO_PRE_PATADA > 0) {
+        Serial.print("   al quedar mirando al cero frena ");
+        Serial.print(MS_FRENO_PRE_PATADA); Serial.println(" ms antes de patear");
+      }
+      if (MS_ACOMODA_ARCO > 0) {   // [24/11]
+        Serial.print("   apenas VE el arco se acomoda AL ARCO (no al cero) hasta ");
+        Serial.print(MS_ACOMODA_ARCO); Serial.println(" ms; si no se alinea patea donde mira con la pelota derecha");
+        Serial.println("   si pierde el arco sigue rodeando y usa el rumbo cero");
+      }
+      if (VETO_ARCO_PROPIO)
+        Serial.println("   y NO patea al cero si la camara ve NUESTRO arco");
+    } else {
+      Serial.print("orbita: a las "); Serial.print(VUELTAS_PARA_RUMBO0, 0);
+      Serial.print(" vueltas (o "); Serial.print(MS_ORBITA_MAX / 1000);
+      Serial.println(" s) sin patear, patea al quedar mirando al RUMBO CERO");
+    }
   }
   Serial.print("orbita, no perder la pelota: aguanta ");
   Serial.print(MS_AGUANTE_ORBITA); Serial.print(" ms sin verla FRENADA, y recentra");
@@ -951,6 +1085,8 @@ void setup() {
       Serial.print(" del arco y patea a ");
     }
     Serial.print(VEL_SAQUE); Serial.print(" x "); Serial.print(MS_SAQUE); Serial.print(" ms");
+    Serial.print(" (vuelta: golpe "); Serial.print(VEL_IMPULSO_SAQUE); Serial.print(" x "); Serial.print(MS_IMPULSO_SAQUE);
+    Serial.print(" ms y despues "); Serial.print(VEL_ORBITA_SAQUE); Serial.print(", empuja entre "); Serial.print(GRADOS_SAQUE - TOL_SAQUE_ANTES, 0); Serial.print(" y "); Serial.print(GRADOS_SAQUE + TOL_SAQUE_DESPUES, 0); Serial.print(" grados)");   // [24/11]
     Serial.print(" (trim "); Serial.print(TRIM_SAQUE); Serial.print(" KP "); Serial.print(KP_SAQUE, 1);
     Serial.print(" KD "); Serial.print(KD_SAQUE, 1); Serial.print(", atras "); Serial.print(VEL_RETROCESO_SAQUE);
     Serial.print(" x "); Serial.print(MS_RETROCESO_SAQUE); Serial.println(" ms)");
@@ -1031,6 +1167,24 @@ void setup() {
 }
 
 // Para que lado orbitar: segun el arco si lo ve; si no, segun el rumbo cero.
+// FRENA ANTES DE PATEAR AL CERO. Devuelve true mientras falta frenar, asi la
+// rama de la patada no se dispara todavia; cuando termina devuelve false y la
+// patada sale. Es un ESTADO y no un delay(): la linea blanca se sigue mirando.
+// El reloj se pone en cero desde afuera cuando la condicion deja de cumplirse,
+// para que un freno a medias no cuente como terminado la proxima vez.
+bool frenandoAntesDePatear() {
+  if (MS_FRENO_PRE_PATADA == 0) return false;
+  if (t_frenoPrePatada == 0) {
+    t_frenoPrePatada = millis();
+    Serial.print("*** mirando al cero -> freno ");
+    Serial.print(MS_FRENO_PRE_PATADA);
+    Serial.println(" ms antes de patear");
+  }
+  if (millis() - t_frenoPrePatada < MS_FRENO_PRE_PATADA) { frenar(); return true; }
+  t_frenoPrePatada = 0;
+  return false;
+}
+
 bool sentidoParaOrbitar() {
   bool porDefecto = !ORBITA_INVERTIDA;
   if (!ORBITA_CAMINO_CORTO) return porDefecto;
@@ -1044,14 +1198,14 @@ bool sentidoParaOrbitar() {
     return haciaSaque;
   }
 
-  // [09/11] SIEMPRE hacia el lado mas corto para volver a mirar al rumbo 0 (el frente con
-  // el que arranco el partido). El arco solo se usa si no anda el giroscopio.
+  // [24/11] En el juego normal, el lado es el del PRINCIPAL: el arco si lo ve, si no el
+  // rumbo cero. (La copia vieja iba siempre por el cero y aprendia en la cancha si iba
+  // al reves: no era del saque, se saco.)
   bool haciaElPositivo;
-  if (giroscopoSano()) {
-    haciaElPositivo = (diferencia(rumboCero, rumboActual()) > 0);
-    if (giroOrbInvertido) haciaElPositivo = !haciaElPositivo;   // aprendido en la cancha (ver ORBITANDO)
-  } else if (millis() - arcoT() < MS_GRACIA) {
+  if (millis() - arcoT() < MS_GRACIA) {
     haciaElPositivo = (anguloDe(arcoX(), arcoY()) > 0);
+  } else if (giroscopoSano()) {
+    haciaElPositivo = (diferencia(rumboCero, rumboActual()) > 0);
   } else {
     return porDefecto;
   }
@@ -1158,6 +1312,7 @@ void loop() {
   // ---- [10/11] FRENA_PATADA: quieto un ratito y recien ahi patea ----
   // Viniendo de rodear, el robot todavia gira por el envion de la orbita: si patea
   // asi, el golpe sale desviado. El rumbo de la patada se toma AL TERMINAR de frenar.
+  // [24/11] En el juego normal ya no se entra aca (MS_FRENO_PATADA = 0): queda para el saque.
   else if (estado == FRENA_PATADA) {
     frenar();
     if (enEstado >= (unsigned long)(pateandoSaque ? MS_FRENO_SAQUE : MS_FRENO_PATADA))
@@ -1201,9 +1356,15 @@ void loop() {
   // ---- [saque] SAQUE_GIRA: rodea la pelota A CIEGAS hasta el rumbo sorteado ----
   // Sin camara: la orbita gira alrededor de un punto adelante (donde va la pelota) y
   // el giroscopio dice cuando llego. Si iba para el lado largo, se da vuelta una vez.
+  // [24/11] Aca NO se patea al arco ni al rumbo cero (eso es de ORBITANDO, que no corre
+  // mientras rodea para el saque): VUELTAS_PARA_RUMBO0 = 0, el freno pre patada y la
+  // prioridad del arco recien cuentan cuando el saque termina y entra a ORBITANDO.
   else if (estado == SAQUE_GIRA) {
     float falta = diferencia(rumboSaque, rumboActual());
-    if (fabs(falta) <= TOL_SAQUE) {
+    // [24/11] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES (de 30 a 50)
+    float lado = (diferencia(rumboSaque, rumboCero) >= 0) ? 1.0 : -1.0;   // para que lado es el saque
+    float faltaLado = falta * lado;   // + = todavia no llego, - = se paso
+    if (faltaLado <= TOL_SAQUE_ANTES && faltaLado >= -TOL_SAQUE_DESPUES) {
       Serial.print("*** SAQUE "); Serial.print(saqueElegido);
       Serial.print(": llegue al rumbo "); Serial.print(rumboSaque, 0);
       Serial.print(" (me faltaban "); Serial.print(falta, 1); Serial.println(" grados)  -> PATADA");
@@ -1217,8 +1378,8 @@ void loop() {
       cambiarA(SAQUE_GIRA);          // elige el lado de nuevo (ahora al reves), con el golpe de arranque
     }
     else {
-      bool enImpulso = (enEstado < (unsigned long)MS_ORB_IMPULSO);
-      orbitar(sentidoOrbita, enImpulso ? VEL_ORB_IMPULSO : VEL_ORB_TRASERA);
+      bool enImpulso = (enEstado < (unsigned long)MS_IMPULSO_SAQUE);   // [24/11] golpe propio del saque
+      orbitar(sentidoOrbita, enImpulso ? VEL_IMPULSO_SAQUE : VEL_ORBITA_SAQUE);   // [24/11] la vuelta del saque con sus propios numeros (mas lenta)
     }
   }
 
@@ -1249,8 +1410,10 @@ void loop() {
       Serial.print(recentrandoOrbita ? "  RECENTRANDO" : "  orbitando");
       Serial.print("  girado="); Serial.print(giradoOrbita, 0);
       if (t_buscaRumbo0 != 0) Serial.print(" BUSCA EL CERO");
-      if (hayGiroscopo) { Serial.print("  falta para el 0="); Serial.print(diferencia(rumboCero, rumboActual()), 0); }
-      if (giroOrbInvertido) Serial.print(" (0 al reves)");
+      if (MS_PRIORIDAD_ARCO > 0 && veoArco
+          && millis() - t_viendoArcoOrb < MS_PRIORIDAD_ARCO) Serial.print(" MANDA EL ARCO");
+      if (t_acomodaArco != 0) Serial.print(" ACOMODANDOSE AL ARCO");   // [24/11]
+      if (giroscopoSano()) { Serial.print("  falta para el 0="); Serial.print(diferencia(rumboCero, rumboOrbPrevio), 0); }   // [24/11] sin leer el chip: rumboOrbPrevio es de hace <20 ms
       if (saquePendiente) { Serial.print(" SAQUE: faltan "); Serial.print(diferencia(rumboSaque, rumboActual()), 0); Serial.print(" grados"); }
       if (veoArcoPropio) Serial.print(" VEO NUESTRO ARCO");
       Serial.print("  sin verla=");
@@ -1260,6 +1423,27 @@ void loop() {
       if (veoArco) { Serial.print(angArco, 1); Serial.println(" grados"); }
       else         { Serial.println("no lo veo"); }
     }
+
+    // EL RELOJ DEL FRENO PRE-PATADA SOLO CORRE MIENTRAS SE CUMPLE LA CONDICION
+    // DEL CERO. Si se deja de cumplir en medio del freno (la pelota se corrio de
+    // los TOL_ANG_LEJOS_PELOTA grados, o aparecio nuestro arco), vuelve a cero.
+    // Sin esto, un freno a medias contaria como terminado y la proxima vez que
+    // se alinee patearia SIN frenar. Es el mismo error de reloj que ya mordio
+    // cuatro veces en este programa: la cuenta tiene que medir tiempo SEGUIDO.
+    // Cuanto lleva viendo el arco sin haber podido patearle. Se reinicia en
+    // cuanto lo pierde de vista, asi los 2 segundos cuentan tiempo SEGUIDO
+    // mirandolo y no la suma de pedacitos.
+    if (veoArco) { if (t_viendoArcoOrb == 0) t_viendoArcoOrb = millis(); }
+    else         { t_viendoArcoOrb = 0; }
+    bool arcoManda = (MS_PRIORIDAD_ARCO > 0 && veoArco
+                      && millis() - t_viendoArcoOrb < MS_PRIORIDAD_ARCO);
+
+    bool listoParaCero = (t_buscaRumbo0 != 0 && giroscopoSano()
+                          && !arcoManda
+                          && fabs(angPelota) <= TOL_ANG_LEJOS_PELOTA
+                          && fabs(diferencia(rumboCero, rumboOrbPrevio)) <= TOL_RUMBO
+                          && !(VETO_ARCO_PROPIO && veoArcoPropio));
+    if (!listoParaCero) t_frenoPrePatada = 0;
 
     // Si deja de verla: frena y la espera MS_AGUANTE_ORBITA sin salir de la orbita.
     if (!laVeo) {                                   // no la ve AHORA
@@ -1276,24 +1460,101 @@ void loop() {
       cambiarA(AVANZANDO);
     }
     else if (!saquePendiente && veoArco && pelotaAdelante && arcoAlineado) {
-      Serial.print("*** ALINEADO con el arco "); Serial.print(arcoNombre());
-      Serial.print("  (pelota a "); Serial.print(angPelota, 1);
-      Serial.print(" grados, arco a "); Serial.print(angArco, 1);
-      Serial.print(", separados "); Serial.print(fabs(diferencia(angArco, angPelota)), 1);
-      Serial.print(", tolerancia "); Serial.print(tolPelota, 0);
-      if (arcoLejos) Serial.print(" por arco LEJOS");
-      Serial.println(")  -> PATADA");
-      cambiarA(FRENA_PATADA);        // [10/11] primero frena (MS_FRENO_PATADA), despues patea
+      if (t_acomodaArco != 0 && millis() - t_cicloPulso < (unsigned long)(MS_PULSO_ACOMODA + 60)) {
+        frenar();   // [24/11, revision] se alineo en medio de un pulsito: espera quieto y patea en la pausa
+      } else {
+        Serial.print("*** ALINEADO con el arco "); Serial.print(arcoNombre());
+        Serial.print("  (pelota a "); Serial.print(angPelota, 1);
+        Serial.print(" grados, arco a "); Serial.print(angArco, 1);
+        Serial.print(", separados "); Serial.print(fabs(diferencia(angArco, angPelota)), 1);
+        Serial.print(", tolerancia "); Serial.print(tolPelota, 0);
+        if (arcoLejos) Serial.print(" por arco LEJOS");
+        Serial.println(")  -> PATADA");
+        cambiarA(MS_FRENO_PATADA > 0 ? FRENA_PATADA : PATEA_ADEL);   // [10/11] primero frena (MS_FRENO_PATADA), despues patea. [24/11] en 0: derecho a la patada, como el principal
+      }
     }
-    else if (t_buscaRumbo0 != 0 && giroscopoSano()
-             && fabs(angPelota) <= TOL_ANG_LEJOS_PELOTA
-             && fabs(diferencia(rumboCero, rumboOrbPrevio)) <= TOL_RUMBO
-             && !(VETO_ARCO_PROPIO && veoArcoPropio)) {
-      Serial.print("*** mirando al rumbo cero con la pelota adelante (rumbo ");
-      Serial.print(rumboOrbPrevio, 0); Serial.print(", cero "); Serial.print(rumboCero, 0);
-      Serial.print(", pelota a "); Serial.print(angPelota, 1);
-      Serial.println(" grados)  -> PATADA");
-      cambiarA(FRENA_PATADA);        // [10/11] primero frena, despues patea
+    else if (t_acomodaArco == 0 && !saquePendiente && veoArco && MS_ACOMODA_ARCO > 0
+             && !(VETO_ARCO_PROPIO && veoArcoPropio)
+             && (t_finAcomodo == 0 || millis() - t_finAcomodo >= MS_ACOMODA_PAUSA)) {
+      // [24/11] VE el arco: se acomoda AL ARCO, sin buscar el rumbo 0
+      Serial.print("*** veo el arco "); Serial.print(arcoNombre());
+      Serial.print(" (a "); Serial.print(angArco, 1);
+      Serial.print(" grados, pelota a "); Serial.print(angPelota, 1);
+      Serial.print(") -> me acomodo AL ARCO hasta "); Serial.print(MS_ACOMODA_ARCO); Serial.println(" ms");
+      t_acomodaArco    = millis();
+      t_cicloPulso     = millis();
+      t_frenoPrePatada = 0;   // [24/11, revision] si estaba frenando en el cero, ese freno no cuenta mas
+      frenar();
+    }
+    else if (t_acomodaArco != 0) {   // [24/11] se ACOMODA al arco (a pulsitos, hasta MS_ACOMODA_ARCO)
+      unsigned long enAcomodo = millis() - t_acomodaArco;
+      bool seAcabo = (enAcomodo >= MS_ACOMODA_ARCO);
+      // [24/11, revision] la pelota se endereza con la tolerancia de PATEAR, no con la de la orbita
+      // (18): si no, con la pelota entre 10 y 18 grados no podia patear ni al arco ni al cero
+      float tolEnderezar = tolPelota - 2.0;
+      float tolSalida = tolEnderezar / 2.0;
+      if (tolSalida < 5.0) tolSalida = 5.0;   // [24/11, revision] mas fino no se puede: la camara manda cm enteros
+      if (recentrandoOrbita) { if (fabs(angPelota) < tolSalida) recentrandoOrbita = false; }
+      else                   { if (fabs(angPelota) > tolEnderezar)       recentrandoOrbita = true;  }
+      bool pelotaDerecha = (fabs(angPelota) <= TOL_ANG_LEJOS_PELOTA);
+      // [24/11, revision] no patear con el envion de un pulsito: esperar que este en la pausa
+      bool quieto = (millis() - t_cicloPulso >= (unsigned long)(MS_PULSO_ACOMODA + 60));
+
+      // [24/11, revision] cada corte FRENA: si no, el pulsito que estaba andando seguia ~200 ms mas
+      // (al salir del acomodo vuelve el chequeo del giroscopio, que clava el programa 200 ms)
+      if (VETO_ARCO_PROPIO && veoArcoPropio) {
+        Serial.println("... [acomodo] veo NUESTRO arco -> no pateo, sigo rodeando");
+        t_acomodaArco = 0; t_finAcomodo = millis(); frenar();
+      }
+      else if (enAcomodo < MS_FRENO_PRE_PATADA) {
+        frenar();                    // primero quieto: frena el envion de la orbita y la camara mira bien
+      }
+      else if (seAcabo && pelotaDerecha) {   // a los 2 s patea donde mira (lo vea o no al arco en ese momento)
+        if (quieto) {
+          Serial.print("*** [acomodo] se acabo el tiempo sin alinearme -> PATADA donde miro (pelota a ");
+          Serial.print(angPelota, 1); Serial.print(" grados, arco ");
+          if (veoArco) { Serial.print("a "); Serial.print(angArco, 1); Serial.println(" grados)"); }
+          else         { Serial.println("tapado)"); }
+          cambiarA(MS_FRENO_PATADA > 0 ? FRENA_PATADA : PATEA_ADEL);
+        } else {
+          frenar();                  // espera quieto que termine el pulsito
+        }
+      }
+      else if (seAcabo && enAcomodo >= MS_ACOMODA_ARCO + MS_ACOMODA_EXTRA) {
+        Serial.println("... [acomodo] no pude enderezar la pelota -> no pateo, sigo rodeando");
+        t_acomodaArco = 0; t_finAcomodo = millis(); frenar();
+      }
+      else if (!veoArco) {           // [24/11, revision] lo tapan o lo perdio: lo espera quieto un rato, el reloj sigue
+        if (millis() - arcoT() > MS_GRACIA + MS_ACOMODA_SIN_ARCO) {
+          Serial.println("... [acomodo] perdi el arco -> sigo rodeando (manda el rumbo 0)");
+          t_acomodaArco = 0; t_finAcomodo = millis();
+        }
+        frenar();
+      }
+      else if (recentrandoOrbita) {   // endereza la pelota girando en el lugar (no cambia lo alineado con el arco)
+        bool haciaUnLado = (YpBueno > 0);
+        if (GIRO_INVERTIDO) haciaUnLado = !haciaUnLado;
+        rotarPulsado(haciaUnLado, VEL_CENT, MS_PULSO_CENT, MS_ESPERA_ACOMODA);   // [24/11, revision] pausa corta: si no, se comia el segundo
+      }
+      else {
+        // Hacia que lado rodear: el mismo criterio que sentidoParaOrbitar() (hacia el lado del arco).
+        float separacion = diferencia(angArco, angPelota);
+        bool haciaElArco = (separacion > 0);
+        if (SENTIDO_ORBITA_INVERTIDO) haciaElArco = !haciaElArco;
+        bool lejos = (fabs(separacion) > GRADOS_ACOMODA_FINO);   // [24/11] lejos: pulsitos seguidos; cerca: espaciados
+        orbitarPulsado(haciaElArco, VEL_ORB_ACOMODA, MS_PULSO_ACOMODA, lejos ? MS_ESPERA_ACOMODA_LEJOS : MS_ESPERA_ACOMODA);
+      }
+    }
+    else if (listoParaCero) {   // [24/11] mientras frena se queda ACA. Antes, mientras frenaba, seguia de largo al else de abajo, que volvia a orbitar y le pisaba el freno
+      if (!frenandoAntesDePatear()) {
+        // [24/11] si llega aca viendo el arco es porque el acomodo al arco esta en pausa
+        // (MS_ACOMODA_PAUSA): no pudo alinearse -> patea al cero
+        Serial.print("*** mirando al rumbo cero con la pelota adelante (rumbo ");
+        Serial.print(rumboOrbPrevio, 0); Serial.print(", cero "); Serial.print(rumboCero, 0);
+        Serial.print(", pelota a "); Serial.print(angPelota, 1);
+        Serial.println(" grados)  -> PATADA");
+        cambiarA(MS_FRENO_PATADA > 0 ? FRENA_PATADA : PATEA_ADEL);   // [10/11] primero frena, despues patea. [24/11] en 0: derecho a la patada (ya freno MS_FRENO_PRE_PATADA)
+      }
     }
     else if (t_buscaRumbo0 != 0 && millis() - t_buscaRumbo0 > MS_RUMBO0_MAX) {
       Serial.println("... no llegue a quedar mirando al rumbo cero -> vuelvo a buscar");
@@ -1326,23 +1587,8 @@ void loop() {
         if (GIRO_INVERTIDO) haciaUnLado = !haciaUnLado;
         rotarPulsado(haciaUnLado, VEL_CENT, MS_PULSO_CENT, MS_ESPERA_CENT);
       } else {
-        // [09/11] El lado "hacia el 0" con el giroscopio no esta medido en la cancha. Si lo que
-        // falta para el 0 CRECE 30 grados sin haberse achicado nunca, iba al reves: se da
-        // vuelta una vez y se lo acuerda todo el partido. (Si primero se acerco y despues se
-        // paso del 0 siguiendo la orbita, eso esta bien: no cuenta.)
-        float faltaCero = giroscopoSano() ? fabs(diferencia(rumboCero, rumboActual())) : 0;
-        if (faltaCero < errCeroOrbMin) errCeroOrbMin = faltaCero;
-        if (!giroOrbAprendido && giroscopoSano()
-            && errCeroOrbMin > errCeroOrbInicial - 5.0
-            && faltaCero > errCeroOrbInicial + 30.0) {
-          giroOrbInvertido = true;
-          giroOrbAprendido = true;
-          Serial.println("... [orbita] hacia el 0 iba para el lado largo -> la doy vuelta (y me lo acuerdo)");
-          cambiarA(ORBITANDO);         // elige el lado de nuevo (ahora al reves), con el golpe de arranque
-        } else {
-          bool enImpulso = (enEstado < (unsigned long)MS_ORB_IMPULSO);
-          orbitar(sentidoOrbita, enImpulso ? VEL_ORB_IMPULSO : VEL_ORB_TRASERA);
-        }
+        bool enImpulso = (enEstado < (unsigned long)MS_ORB_IMPULSO);
+        orbitar(sentidoOrbita, enImpulso ? VEL_ORB_IMPULSO : VEL_ORB_TRASERA);
       }
     }
   }
@@ -1363,7 +1609,7 @@ void loop() {
       if (fabs(err) <= TOL_RUMBO) {
         Serial.print("*** mirando al rumbo de arranque (error ");
         Serial.print(err, 1); Serial.println(" grados) -> PATADA");
-        cambiarA(FRENA_PATADA);      // [10/11] primero frena, despues patea
+        cambiarA(MS_FRENO_PATADA > 0 ? FRENA_PATADA : PATEA_ADEL);   // [10/11] primero frena, despues patea. [24/11] en 0: derecho a la patada, como el principal
       }
       else if (enEstado > MS_APUNTAR_MAX) {
         Serial.println("... no llegue a apuntar al rumbo 0 -> vuelvo a buscar");

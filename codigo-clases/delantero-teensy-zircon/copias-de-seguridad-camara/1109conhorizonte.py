@@ -31,6 +31,19 @@ sensor.set_auto_gain(True)
 # Esperar para que se ajusten bien los valores de color
 sensor.skip_frames(time=2000)
 
+# ----- [24/11] Imagen MAS OSCURA (pedido del equipo) -----
+# Durante los 2 s de arriba la camara elige sola la luz para este lugar. Aca se
+# CONGELA con un poco menos de luz: el brillo de la pelota y el arco no se queman.
+# OSCURECER: 1.0 = como antes (automatico). 0.7 = un poco mas oscura. 0.5 = mucho.
+# OJO: cambia TODOS los colores -> volver a medir el LAB de naranja, amarillo y azul.
+# OJO: lo que vea al prenderse queda fijo: prenderla mirando la cancha, sin taparla.
+OSCURECER = 0.7
+if OSCURECER < 1.0:
+    exposicion = sensor.get_exposure_us()                        # lo que eligio sola
+    sensor.set_auto_gain(False, gain_db=sensor.get_gain_db())    # congela la ganancia
+    sensor.set_auto_exposure(False, exposure_us=int(exposicion * OSCURECER))
+    sensor.skip_frames(time=300)                                 # que tome el cambio
+
 # Ajustá exposure_us si la imagen queda muy oscura o muy brillante.
 #sensor.set_auto_exposure(False, exposure_us=37000)  # (opcional: exposición fija 15ms)
 
@@ -54,7 +67,7 @@ r = 13.5/(2*math.pi)  # radio pelota (cm)
 # B (Canal de color azul–amarillo) : 20 a 70 → tonos amarillos moderados
 
 naranja_threshold = (21, 67, 18, 79, -32, 127)    # Pelota naranja
-amarillo_threshold = (20, 45, -10, 5, 20, 50) # Arco amarillo [09/11: el que tiene la camara hoy]
+amarillo_threshold = (70, 97, -10, 5, 20, 60) # Arco amarillo [09/11: el que tiene la camara hoy]
 azul_threshold = (4, 36, -13, 57, -64, -4)    # Arco azul
 
 # ----- Horizonte [09/11] -----
@@ -64,7 +77,7 @@ azul_threshold = (4, 36, -13, 57, -64, -4)    # Arco azul
 # seleccionar con el mouse la parte de arriba y leer el "al" (alto) del ROI.
 # OJO: desde la otra punta de la cancha los arcos tienen que quedar DEBAJO de la
 # linea amarilla que se dibuja. Si se cortan: bajar este numero.
-HORIZONTE = 0
+HORIZONTE = 20
 ROI_CANCHA = (0, HORIZONTE, 320, 240 - HORIZONTE)   # (x, y, ancho, alto)
 
 

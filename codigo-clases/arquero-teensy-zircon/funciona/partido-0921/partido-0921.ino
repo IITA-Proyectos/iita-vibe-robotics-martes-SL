@@ -337,7 +337,7 @@ const char* VERSION_PARTIDO = "0921k";   // 10/11: la 0921j + la BARRIDA (ver el
 // NO) y quedo pegado cuando se armo la 0921i encima. Con ese sello, una 0921i con
 // OTROS valores (la de la manana, con la patrulla por la linea prendida) se podia
 // confundir con esta. Estos valores (los de ebb5518) son los de fabrica del tablero.
-const char* SELLO = "20261124-211316";
+const char* SELLO = "20261201-205556";
 unsigned long t_ultimaVersion = 0;     // la ultima vez que se mando la linea
 
 
@@ -711,7 +711,7 @@ int msEmpujonFinal = 450;
 // despeje (al arrancar, despues del lateral y al volver al medio sigue
 // msEmpujonFinal solo). Con la cuenta de arriba: 3 cm / 0,041 = ~70 ms.
 //   Si despues del despeje queda muy lejos de la linea: bajar. Muy cerca: subir.
-const unsigned long MS_EXTRA_EMPUJON_DESPEJE = 70;
+const unsigned long MS_EXTRA_EMPUJON_DESPEJE = 300;
 const unsigned long MS_ENFRIAMIENTO  = 1500;
 // 2026-09-21: bajado de 10 s a 2 s a pedido del equipo. Con 2 s toda la
 // cuenta queda en parpadeo rapido (el lento era para los primeros 7 s).
@@ -1242,7 +1242,7 @@ bool barridaActivada = true;     // false = sin barrida (y vuelve a mandar patru
 // barrer. Se reinicia cada vez que la ve (ver la pelota lo saca de esperar).
 //   Si el juez dice que esta quieto mucho: bajar (5000).
 //   Si sale a barrer cuando un rival le tapa la pelota un rato: subir (9000).
-const unsigned long MS_SIN_PELOTA_PARA_BARRER = 4000;   // 10/11: 7000 -> 4000, pedido del equipo ("que sea 4 seg")
+const unsigned long MS_SIN_PELOTA_PARA_BARRER = 2500;   // 10/11: 7000 -> 4000; 01/12: 4000 -> 2500, pedido del equipo
 
 // 🎯 2026-11-17, PEDIDO DEL EQUIPO: SIN PASITOS, DE CORRIDO HASTA 90 GRADOS
 // PARA CADA LADO.

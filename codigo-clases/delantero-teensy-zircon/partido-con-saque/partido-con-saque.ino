@@ -51,7 +51,7 @@
 
 // ---- [saque] SAQUE AL ARRANCAR (lo nuevo de esta copia, 09/11) ----
 const bool SAQUE_AL_ARRANCAR           = true;             // false = juega igual que el de partido, sin saque
-const float GRADOS_SAQUE               = 45.0;             // [24/11: 45 -> 60 -> 55 -> 45, pedido por el equipo] [13/11 en la Roboliga: 60 -> 45, pedido por el equipo] [09/11: era 45] cuanto se tuerce del arco hacia la pared para patear (grados). Cuenta del rebote desde el centro: pared a ~91 cm, arco a ~110 -> ~59. Si rebota antes del arco: subir. Si se pasa: bajar
+const float GRADOS_SAQUE               = 60.0;             // [01/12: 45 -> 45.5 -> 60, pedido del equipo] [24/11: 45 -> 60 -> 55 -> 45, pedido por el equipo] [13/11 en la Roboliga: 60 -> 45, pedido por el equipo] [09/11: era 45] cuanto se tuerce del arco hacia la pared para patear (grados). Cuenta del rebote desde el centro: pared a ~91 cm, arco a ~110 -> ~59. Si rebota antes del arco: subir. Si se pasa: bajar
 const bool DECIDIR_SACA_O_DEFIENDE     = true;             // [10/11] al arrancar mira si ve la pelota: si la VE, esta lejos (saca el rival) -> DEFIENDE: patea derecho al frente. Si NO la ve, esta pegada -> SACA (el sorteo de abajo). false = siempre saca
 const unsigned long MS_MIRAR_PELOTA    = 300;              // [10/11] cuanto mira (ms), con la camara ya andando, para decidir si saca o defiende
 const bool SAQUE_AL_AZAR               = true;             // [09/11] cada vez que se prende SORTEA para donde va el saque (los % de abajo). false = siempre para el lado de SAQUE_A_LA_DERECHA
@@ -62,7 +62,7 @@ const float TOL_SAQUE_ANTES            = 15.0;             // [24/11, pedido del
 const float TOL_SAQUE_DESPUES          = 5.0;              // [24/11] ...o si se paso hasta esto (45 + 5 = hasta 50)
 const unsigned long MS_SAQUE_MAX       = 8000;             // si en este tiempo no pateo el saque, se olvida del saque y juega normal (ms)
 const int VEL_SAQUE                    = 230;              // [13/11 en la Roboliga: 255 -> 230, pedido por el equipo] [09/11: era 215] fuerza del golpe del SAQUE (probado en el TABLERO). Si se vuelca: bajar de a 10 o bajar RAMPA_SAQUE_PASO
-const int MS_SAQUE                     = 600;              // [24/11: 900 -> 600, pedido por el equipo] [09/11: era 500] cuanto dura el golpe del saque (ms). Mas = la pelota sale mas fuerte, y el robot llega mas cerca de la linea
+const int MS_SAQUE                     = 550;              // [01/12: 600 -> 550, pedido del equipo] [24/11: 900 -> 600, pedido por el equipo] [09/11: era 500] cuanto dura el golpe del saque (ms). Mas = la pelota sale mas fuerte, y el robot llega mas cerca de la linea
 const int VEL_ORBITA_SAQUE             = 55;               // [24/11: 70 -> 55, pedido del equipo: "la orbita se pasa de la pelota, que vaya bien lento"] fuerza de la vuelta alrededor de la pelota en el SAQUE, despues del golpe de arranque. La orbita normal sigue con VEL_ORB_TRASERA. Si se planta y zumba: subir de a 5
 const int VEL_IMPULSO_SAQUE            = 120;              // [24/11: 100 -> 120, pedido del equipo] golpe de arranque de la vuelta del SAQUE (antes usaba el de la orbita normal: 120). Si no arranca: subir
 const int MS_IMPULSO_SAQUE             = 160;              // [24/11: 150 -> 160, pedido del equipo] cuanto dura ese golpe (ms) (antes 300, el de la orbita normal)
@@ -76,9 +76,9 @@ const int MS_RETROCESO_SAQUE           = 300;              // ...durante esto (m
 const int MS_FRENO_SAQUE               = 200;              // [10/11] al llegar a los grados del saque FRENA esto (ms) y recien ahi patea: sin el envion de la orbita, el golpe no se desvia. 0 = sin freno
 
 // ---- BUSCAR, CENTRAR Y AVANZAR ----
-const int VEL_GIRO_CONTINUO            = 35;               // fuerza del giro buscando. Si zumba y no gira: subir a 45 o 50
+const int VEL_GIRO_CONTINUO            = 45;               // [01/12: 35 -> 45, pedido del equipo: "aumenta la velocidad en BUSCANDO"] fuerza del giro buscando. Si zumba y no gira: subir a 45 o 50
 const int VEL_CENT                     = 78;               // fuerza de cada pulsito. Tambien al recentrarla orbitando y al apuntar al cero
-const int VEL_AVANCE                   = 95;               // fuerza yendo hacia la pelota cuando esta LEJOS
+const int VEL_AVANCE                   = 110;               // [01/12: 95 -> 100 -> 110, pedido del equipo] fuerza yendo hacia la pelota cuando esta LEJOS
 const int VEL_AVANCE_CERCA             = 70;               // fuerza al llegar. Si la empuja al llegar: bajar de a 5, pero debajo de ~70 puede quedarse plantado
 const int XP_FRENAR                    = 70;               // [24/11: era 90 (Roboliga 13/11), ahora el del principal] desde estos cm empieza a aflojar, de VEL_AVANCE a VEL_AVANCE_CERCA
 
@@ -86,7 +86,7 @@ const int XP_FRENAR                    = 70;               // [24/11: era 90 (Ro
 const int XP_ORBITA                    = 32;               // a estos cm deja de avanzar y empieza a rodearla. Si la choca al empezar: subir
 const int XP_SUELTA                    = 55;               // si se aleja mas que esto (cm) vuelve a avanzar. Siempre MAYOR que XP_ORBITA
 const int VEL_ORB_IMPULSO              = 120;              // golpe de la rueda trasera para arrancar la orbita
-const int VEL_ORB_TRASERA              = 67;               // fuerza de la vuelta, y al rearrancar despues de recentrar (ahi no hay golpe). Mas = mas rapida. Si se planta: subir
+const int VEL_ORB_TRASERA              = 77;               // [01/12: 67 -> 77, pedido del equipo] fuerza de la vuelta, y al rearrancar despues de recentrar (ahi no hay golpe). Mas = mas rapida. Si se planta: subir
 const unsigned long MS_ORBITA_MAX      = 10000;            // cuanto orbita buscando el arco antes de pasar al plan B (ms)
 
 // ---- PATEAR ----
@@ -101,7 +101,7 @@ const int TRIM_PATADA                  = 5;                // [24/11: era 6, aho
 const float KP_PATADA                  = 6.0;              // [24/11: era 5.0, ahora el del principal] corrige por GRADO torcido. Mas = corrige mas fuerte (y puede zigzaguear)
 const float KD_PATADA                  = 0.6;              // [24/11: era 0.3, ahora el del principal] corrige por GRADO/SEGUNDO: frena el giro antes de que crezca (baja el pico)
 const int VEL_RETROCESO                = 110;              // [24/11: era 100, ahora el del principal] despues del golpe, marcha atras con esta fuerza...
-const int MS_RETROCESO                 = 700;              // [24/11: era 400, ahora el del principal] ...durante esto (ms), y vuelve a buscar
+const int MS_RETROCESO                 = 0;                // [01/12: 700 -> 0, pedido del equipo: "sacale el retroceso de la patada". 0 = despues del golpe va directo a buscar] [24/11: era 400, ahora el del principal] ...durante esto (ms), y vuelve a buscar
 
 // ---- PUNTERIA (con el arco lejos, que es casi siempre) ----
 // 12 -> 8 el 17/11, pedido del equipo: las DOS tolerancias en 8. Esta dice
@@ -148,7 +148,7 @@ const float TOL_ANG_LEJOS_ARCO         = 8.0;              // [24/11: era 12, ah
 const float VUELTAS_PARA_RUMBO0        = 0.0;              // 0 = no espera: busca el cero desde que llega a la pelota. [24/11: era 1, ahora el del principal. Mientras rodea para el SAQUE no cuenta: eso no es ORBITANDO]
 
 // ---- LINEA BLANCA (UMBRAL_LINEA se MIDE en cada cancha con grabar-linea: 1 DER, 2 IZQ, 3 DEL) ----
-int UMBRAL_LINEA[3]                    = { 300, 300, 440 }; // [24/11: eran 437/443/447, MEDIDOS el 13/11 en la Roboliga (verde hasta 123/128/143, blanco desde 751/758/752); ahora los de la clase, los del principal] [09/11: DER e IZQ bajados a 300 por el equipo; eran 424/434 del 20/10] desde que lectura cada sensor dice "esto es blanco". En el verde tienen que leer MENOS que esto
+int UMBRAL_LINEA[3]                    = { 436, 375, 491 }; // [MEDIDO 01/12 en la cancha del aula con grabar-linea: verde hasta 133/180/282, blanco desde 740/570/700 (mediciones/medicion-2026-12-01_19-02-34.txt). Antes 300/300/440, puestos a ojo el 09/11] desde que lectura cada sensor dice "esto es blanco". En el verde tienen que leer MENOS que esto
 const unsigned long MS_RETROCESO_LINEA = 210;              // al verla, retrocede esto (ms)...
 const int VEL_ESCAPE_FUERTE            = 135;              // [24/11: era 155, ahora el del principal] ...con esta fuerza. Mas = se despega mas rapido, pero se levanta
 const unsigned long MS_CIEGO_LINEA     = 300;              // despues de verla no la mira durante esto (ms). NUNCA menos que MS_RETROCESO_LINEA
@@ -291,7 +291,7 @@ const float BRILLO_ANG                 = 10.0;             // grados: "pegado" =
 const float BRILLO_FACTOR              = 1.5;              // ...y a menos de esta cantidad de veces la distancia de la pelota
 const unsigned long MS_GRACIA          = 300;              // sin ver la pelota (o el arco) menos que esto (ms), cuenta como que la ve
 const unsigned long SIN_DATOS_MS       = 1500;             // sin datos de la camara este tiempo (ms), avisa por el monitor
-const unsigned long MS_CHEQUEO_GIRO    = 500;              // cada cuanto pregunta si el giroscopio sigue vivo (ms). OJO: cada pregunta clava el programa 200 ms (bitacora 13/10)
+const unsigned long MS_CHEQUEO_GIRO    = 500;              // cada cuanto pregunta si el giroscopio sigue vivo (ms). [01/12] Ya no clava el programa: lee el registro directo, sin el delay(200) de la libreria
 const unsigned long MS_DERIVADA_PATADA = 10;               // cada cuanto calcula el KD de la patada (ms). Es el ritmo del sensor: no tocar
 
 // OJO: no escribir ninguna funcion antes de 'enum Estado' (mas abajo): el
@@ -682,19 +682,20 @@ const char* arcoNombre() { return objetivoEsAmarillo ? "AMARILLO" : "AZUL"; }
 
 // ===== GIROSCOPIO =====
 // Cada MS_CHEQUEO_GIRO le pregunta al chip si la fusion sigue (SYS_STATUS 5).
-// OJO: bno.getSystemStatus() trae un delay(200) adentro (bitacora 13/10).
+// [01/12] Antes preguntaba con bno.getSystemStatus(), que trae un delay(200) adentro: cada
+// medio segundo el programa quedaba CLAVADO 200 ms (sin mirar la linea ni la camara, con los
+// motores en la ultima orden). Pasaba rodeando la pelota, en el saque y en la patada
+// (bitacora 13/10, "los 200 ms clavados"). Ahora lee el registro 0x39 directo (leerRegistroBNO,
+// la misma forma que ya usa el arranque desde el 09/11): no espera nada.
 float rumboActual() {
   sensors_event_t evento;
   bno.getEvent(&evento);
   ultimoRumbo = evento.orientation.x;        // 0..360
 
-  // [24/11] mientras se acomoda al arco (2,5 s como mucho) no pregunta: la pregunta clava el
-  // programa 200 ms y le estiraba los pulsitos. Al terminar el acomodo vuelve a preguntar.
-  if (t_acomodaArco == 0 && millis() - t_chequeoGiro > MS_CHEQUEO_GIRO) {
+  if (millis() - t_chequeoGiro > MS_CHEQUEO_GIRO) {
     t_chequeoGiro = millis();
-    uint8_t sys = 0, autotest = 0, err = 0;
-    bno.getSystemStatus(&sys, &autotest, &err);
-    giroCaido = (sys != 5);                  // 5 = algoritmo de fusion corriendo
+    int s = leerRegistroBNO(0x39);           // [01/12] SYS_STATUS directo, sin el delay(200) de la libreria
+    giroCaido = (s != 5);                    // 5 = algoritmo de fusion corriendo (-1 = no contesto: tambien caido)
   }
   return ultimoRumbo;
 }
@@ -1343,7 +1344,8 @@ void loop() {
       Serial.print(" grados (pico "); Serial.print(picoEnCurso, 1);
       Serial.println(conLazo ? ")" : ")  [SIN LAZO: trim fijo solo]");
       picoEnCurso = 0;
-      cambiarA(PATEA_ATRAS);
+      // [01/12] con el retroceso en 0 va directo a buscar (sin pasar por PATEA_ATRAS)
+      cambiarA((pateandoSaque ? MS_RETROCESO_SAQUE : MS_RETROCESO) > 0 ? PATEA_ATRAS : BUSCANDO);
     }
   }
 
@@ -1537,9 +1539,13 @@ void loop() {
         rotarPulsado(haciaUnLado, VEL_CENT, MS_PULSO_CENT, MS_ESPERA_ACOMODA);   // [24/11, revision] pausa corta: si no, se comia el segundo
       }
       else {
-        // Hacia que lado rodear: el mismo criterio que sentidoParaOrbitar() (hacia el lado del arco).
+        // Hacia que lado rodear. [01/12] Estaba AL REVES: el equipo vio que corregia para afuera y
+        // pateaba lejos del arco. Rodear la pelota hacia un lado gira al robot para el OTRO lado:
+        // con el arco a la izquierda de la pelota (separacion > 0) hay que rodear hacia la derecha,
+        // asi el frente gira a la izquierda y el arco se mete detras de la pelota. En orbitar(),
+        // true = el rumbo SUBE (gira a la derecha), igual que con el rumbo cero en sentidoParaOrbitar().
         float separacion = diferencia(angArco, angPelota);
-        bool haciaElArco = (separacion > 0);
+        bool haciaElArco = (separacion < 0);
         if (SENTIDO_ORBITA_INVERTIDO) haciaElArco = !haciaElArco;
         bool lejos = (fabs(separacion) > GRADOS_ACOMODA_FINO);   // [24/11] lejos: pulsitos seguidos; cerca: espaciados
         orbitarPulsado(haciaElArco, VEL_ORB_ACOMODA, MS_PULSO_ACOMODA, lejos ? MS_ESPERA_ACOMODA_LEJOS : MS_ESPERA_ACOMODA);

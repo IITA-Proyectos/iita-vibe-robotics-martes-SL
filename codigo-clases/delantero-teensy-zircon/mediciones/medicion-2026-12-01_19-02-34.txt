@@ -1,0 +1,105 @@
+﻿
+===================================================
+ GRABAR LINEA - lo que se midio en la cancha
+===================================================
+Placa (pin 32): Mark1   pines 25, 27, 26
+Umbrales cargados hoy en el robot: 335 / 401 / 403
+Grabados 952 bloques de 100 ms = 95.2 segundos
+Sensor 1 = DERECHO   2 = IZQUIERDO   3 = DELANTERO   (MEDIDO 2026-09-15)
+
+--- rango de TODA la corrida ---
+  S1: 44 .. 772
+  S2: 33 .. 769
+  S3: 46 .. 770
+
+--- MESETAS (el robot estuvo quieto) ---
+En el orden en que las hiciste: VERDE x3, BLANCO x3, NEGRO.
+
+MESETA 1   t=0.1 s   duro 10.9 s
+    S1 = 51   (visto 46..59, pico 8 arriba)   VERDE
+    S2 = 764   (visto 762..767, pico 3 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+    S3 = 272   (visto 266..282, pico 10 arriba)   VERDE
+
+MESETA 2   t=13.0 s   duro 7.0 s
+    S1 = 77   (visto 48..90, pico 13 arriba)   VERDE
+    S2 = 77   (visto 49..85, pico 8 arriba)   VERDE
+    S3 = 88   (visto 53..97, pico 9 arriba)   VERDE
+
+MESETA 3   t=20.7 s   duro 4.0 s
+    S1 = 77   (visto 52..110, pico 33 arriba)   VERDE
+    S2 = 69   (visto 46..125, pico 56 arriba)   VERDE
+    S3 = 98   (visto 61..136, pico 38 arriba)   VERDE
+
+MESETA 4   t=25.1 s   duro 16.3 s
+    S1 = 77   (visto 44..111, pico 34 arriba)   VERDE
+    S2 = 85   (visto 51..121, pico 36 arriba)   VERDE
+    S3 = 103   (visto 57..130, pico 27 arriba)   VERDE
+
+MESETA 5   t=41.6 s   duro 2.9 s
+    S1 = 578   (visto 547..599, pico 21 arriba)   ?  (ni una cosa ni la otra: no la uso)   <<< CRUZA EL UMBRAL DE HOY
+    S2 = 75   (visto 71..80, pico 5 arriba)   VERDE
+    S3 = 97   (visto 92..106, pico 9 arriba)   VERDE
+
+MESETA 6   t=46.1 s   duro 5.5 s
+    S1 = 73   (visto 71..76, pico 3 arriba)   VERDE
+    S2 = 72   (visto 71..76, pico 4 arriba)   VERDE
+    S3 = 709   (visto 700..733, pico 24 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+
+MESETA 7   t=52.9 s   duro 6.7 s
+    S1 = 77   (visto 75..81, pico 4 arriba)   VERDE
+    S2 = 613   (visto 570..621, pico 8 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+    S3 = 91   (visto 84..99, pico 8 arriba)   VERDE
+
+MESETA 8   t=60.3 s   duro 3.2 s
+    S1 = 128   (visto 87..133, pico 5 arriba)   VERDE
+    S2 = 148   (visto 131..180, pico 32 arriba)   VERDE
+    S3 = 157   (visto 112..165, pico 8 arriba)   VERDE
+
+MESETA 9   t=67.3 s   duro 3.3 s
+    S1 = 761   (visto 740..771, pico 10 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+    S2 = 763   (visto 759..769, pico 6 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+    S3 = 764   (visto 759..770, pico 6 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+
+MESETA 10   t=71.3 s   duro 23.9 s
+    S1 = 73   (visto 67..112, pico 39 arriba)   VERDE
+    S2 = 65   (visto 49..69, pico 4 arriba)   VERDE
+    S3 = 768   (visto 767..770, pico 2 arriba)   BLANCO   <<< CRUZA EL UMBRAL DE HOY
+
+Total: 10 mesetas.
+
+===================================================
+                   VEREDICTO
+===================================================
+Verde = promedio < 300   Blanco = promedio > 600
+Se toma el PEOR de cada lado: el verde mas ALTO y el
+blanco mas BAJO. El umbral tiene que aguantar el peor
+caso, no el promedio.
+
+---- SENSOR 1  (DERECHO) ----
+  verde hasta  133   (8 mesetas)
+  blanco desde 740   (1 mesetas)
+  separacion: 607
+  UMBRAL PROPUESTO: 436   (margen 303 para cada lado)
+  umbral de hoy 335  (queda en rango, pero mira los margenes)
+
+---- SENSOR 2  (IZQUIERDO) ----
+  verde hasta  180   (7 mesetas)
+  blanco desde 570   (3 mesetas)
+  separacion: 390
+  UMBRAL PROPUESTO: 375   (margen 195 para cada lado)
+  umbral de hoy 401  (queda en rango, pero mira los margenes)
+
+---- SENSOR 3  (DELANTERO) ----
+  verde hasta  282   (7 mesetas)
+  blanco desde 700   (3 mesetas)
+  separacion: 418
+  UMBRAL PROPUESTO: 491   (margen 209 para cada lado)
+  umbral de hoy 403  (queda en rango, pero mira los margenes)
+
+===================================================
+Para pegar en funciona/delantero/delantero.ino:
+int UMBRAL_LINEA[3] = { 436, 375, 491 };
+===================================================
+Para grabar de nuevo: RESET del Teensy, o recargar.
+===================================================
+

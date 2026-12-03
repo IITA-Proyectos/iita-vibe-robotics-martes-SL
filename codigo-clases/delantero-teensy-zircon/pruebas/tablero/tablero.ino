@@ -16,10 +16,11 @@
    arquero (arquero-teensy-zircon/pruebas/ajustar-movimientos): una NOTA
    por movimiento y un CONSEJO de que numero tocar.
 
-   LOS 8 MOVIMIENTOS (el codigo de los motores es COPIA DEL PRINCIPAL)
+   LOS 8 MOVIMIENTOS (el codigo de los motores es COPIA DEL PARTIDO)
      1 PATADA      el golpe (rampa + trim + corrector KP/KD del giroscopio,
                    trasera trabada) y despues el retroceso, sin freno en el
-                   medio. Igual que en el partido.
+                   medio. Igual que en el partido. [01/12] Con MS_RETROCESO
+                   = 0 (como el partido con saque) NO retrocede.
      2 AVANCE      avanzar derecho, como cuando va hacia la pelota
      3 ESCAPE_S1   el escape de la linea blanca del sensor 1 (DERECHO):
                    sale en diagonal, hacia adelante a la IZQUIERDA
@@ -29,9 +30,12 @@
                    despues crucero). Se prueba sin pelota.
      7 GIRO        el giro continuo de busqueda, con su rampa
      8 SAQUE       [10/11] el saque del PARTIDO CON SAQUE: rodea a ciegas
-                   (orbita + giroscopio) hasta GRADOS_SAQUE para el lado de
-                   LADO_SAQUE, FRENA (MS_FRENO_SAQUE), patea con los numeros
-                   del saque y retrocede.
+                   (orbita + giroscopio) para el lado de LADO_SAQUE, con su
+                   golpe de arranque (VEL_IMPULSO_SAQUE x MS_IMPULSO_SAQUE) y
+                   su vuelta (VEL_ORBITA_SAQUE), hasta entrar en la ventana de
+                   GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE +
+                   TOL_SAQUE_DESPUES [01/12]. Ahi FRENA (MS_FRENO_SAQUE),
+                   patea con los numeros del saque y retrocede.
                    Mide cuantos grados giro DE VERDAD antes de patear y si
                    el golpe fue derecho. Es COPIA de partido-con-saque.ino.
 
@@ -49,9 +53,10 @@
      - cuantas veces cruzo de un lado al otro (zigzag)
      - orbita y giro: cuanto giro, a cuantos grados por segundo, y el
        rato mas largo que se quedo PLANTADO (casi sin girar)
-     - el HUECO: la vuelta del programa mas larga. El chequeo del
-       giroscopio clava el programa 200 ms (bitacora del 13/10): si pasa
-       en medio del movimiento, aca se ve.
+     - el HUECO: la vuelta del programa mas larga. El chequeo VIEJO del
+       giroscopio clavaba el programa 200 ms (bitacora del 13/10). Desde
+       el 01/12 el partido con saque lee el registro directo y no se clava;
+       con SIN_ESPERA = 0 se mide el modo viejo, para comparar.
      - un CONSEJO: que numero tocar
    Grados: NEGATIVO = se fue a la DERECHA, POSITIVO = a la IZQUIERDA
    (medido el 01/09).
@@ -68,40 +73,44 @@
    3. Apretar un movimiento. Cuenta 1,5 s y arranca.
    4. Mirar la nota y el consejo. Repetir 3 veces SIN TOCAR NADA para
       saber como esta hoy. Recien ahi cambiar UN numero.
-   5. Cuando quede bien: la orden "v" da las lineas para pegar en el
-      PANEL DE CONTROL del principal. Anotar todo en la bitacora.
-   6. Al terminar, volver a cargar el programa de partido con
-      CARGAR-ROBOT.bat: con este cargado el robot NO juega.
+   5. Cuando quede bien: la orden "v" da las lineas para pegar en
+      partido-con-saque/partido-con-saque.ino (el programa con el que
+      juegan). Anotar todo en la bitacora.
+   6. Al terminar, volver a cargar el partido con saque con
+      PARTIDO-CON-SAQUE.bat: con este cargado el robot NO juega.
 
    LAS ORDENES (cada una es una linea; la ventana las manda sola)
      !1 .. !8          hacer un movimiento (arranca 1,5 s despues)
      x                 PARAR
      =NOMBRE valor     cambiar un numero      ej:  =TRIM_PATADA 7
      ?                 ayuda y todos los numeros
-     v                 las lineas para copiar al principal
-     0                 volver todos los numeros a los del principal
+     v                 las lineas para copiar al partido con saque
+     0                 volver todos los numeros a los del partido con saque
      h                 saludo (para saber que programa esta cargado)
    Los numeros cambiados viven en la memoria: al apagar el robot vuelven
-   solos a los del principal. No se guarda nada.
+   solos a los del partido con saque. No se guarda nada.
 
    QUE NO HACE, a proposito
    - NO MIRA LA LINEA BLANCA. Si se va de la cancha, se va: dejarle lugar.
    - No busca la pelota: cada movimiento dura un tiempo fijo. La camara
      solo se muestra, no se usa para moverse.
    - Sin giroscopio no se mueve: no habria nada que medir.
-   - No guarda los numeros: al apagar vuelven a los del principal.
+   - No guarda los numeros: al apagar vuelven a los del partido con saque.
+   - No se acomoda al arco (eso del partido no es un movimiento de aca).
 
    🚨 MUEVE EL ROBOT, pero SOLO cuando se pide un movimiento, despues de la
    cuenta de 1,5 s, y con tope de tiempo. CUALQUIER tecla o boton durante
    la cuenta o mientras se mueve lo FRENA (un Enter solo, no). En el piso,
    nunca sobre la mesa, y con el cable flojo.
 
-   ⚠ COPIAS DEL PRINCIPAL. Las funciones marcadas "COPIA DEL PRINCIPAL"
-   son copia textual de funciona/delantero/delantero.ino, y los numeros
-   arrancan con el valor del PANEL DE CONTROL del principal (27/10). Si el
-   principal cambia, hay que hacer el MISMO cambio aca, o el tablero mide
-   un robot que ya no existe (con patada-derecha ya paso el 22/09 y el
-   06/10). Y al reves: lo que ande aca se lleva alla con la orden "v".
+   ⚠ COPIAS DEL PARTIDO. [01/12] Las funciones marcadas "COPIA DEL
+   PARTIDO" son copia textual de partido-con-saque/partido-con-saque.ino
+   (el UNICO programa que usa el equipo; antes se copiaba del principal,
+   funciona/delantero), y los numeros arrancan con su valor de hoy. Si el
+   partido con saque cambia, hay que hacer el MISMO cambio aca, o el
+   tablero mide un robot que ya no existe (con patada-derecha ya paso el
+   22/09 y el 06/10). Y al reves: lo que ande aca se lleva alla con la
+   orden "v".
 
    ---------------------------------------------------------------------
    EL IDIOMA CON LA VENTANA (no cambiarlo sin cambiar la ventana tambien)
@@ -112,7 +121,7 @@
    comas, numeros con punto decimal.
 
    ROBOT -> COMPU
-     #HOLA tablero-delantero 2026-10-27        al arrancar y con "h"
+     #HOLA tablero-delantero 2026-12-01        al arrancar y con "h"
      #S t= l= u= r= g= p= am= az= q= e=        cada 100 ms, SOLO en espera
      #V NOMBRE=valor ...                       todos los numeros
      #OK NOMBRE=valor                          confirma un cambio
@@ -137,17 +146,19 @@
    GOLPE (para compararlo con MS_PATADA: si el programa se clava, se
    alarga). Los grados de la orbita y el giro son lo girado EN TOTAL desde
    el arranque (pasan de 180), con el mismo signo.
-   La "v" manda SOLO los numeros que cambiaron y existen en el principal.
+   La "v" manda SOLO los numeros que cambiaron y existen en el partido con
+   saque [01/12: todos van a partido-con-saque.ino].
+   [01/12] Sin retroceso (MS_RETROCESO o MS_RETROCESO_SAQUE = 0) no hay #M
+   'r', y fin2 = fin.
    [10/11] EL SAQUE (8): las #M son hacia donde mira, contra el rumbo con el
-   que arranco (como los derechos): primero rodea ('o') hasta mas o menos
-   -GRADOS_SAQUE (derecha) o +GRADOS_SAQUE (izquierda), y despues el golpe
-   ('g') y el retroceso ('r'). En el #R: pico/pico200/fin/cruces son del
+   que arranco (como los derechos): primero rodea ('o') hasta entrar en la
+   ventana del saque, a la derecha (NEGATIVO) o a la izquierda, y despues
+   el golpe ('g') y el retroceso ('r'). En el #R: pico/pico200/fin/cruces son del
    GOLPE (contra el rumbo con el que empezo a patear, como la patada),
    fin2 despues del retroceso, giro = cuanto giro hasta patear, gps = a que
    velocidad rodeo, duro = lo que duro el golpe, plantado = de la orbita,
    obj = los grados que tenia que girar, llego = ms que tardo en llegar,
-   vuelta = 1 si arranco para el lado largo y se dio vuelta. Los numeros
-   del saque se copian con "v" al PARTIDO CON SAQUE, no al principal.
+   vuelta = 1 si arranco para el lado largo y se dio vuelta.
    ===================================================================== */
 
 #include <Arduino.h>
@@ -155,9 +166,9 @@
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BNO055.h>
 
-const char* SALUDO = "#HOLA tablero-delantero 2026-11-10";   // [10/11] con el 8 SAQUE
+const char* SALUDO = "#HOLA tablero-delantero 2026-12-01";   // [01/12] al dia con el partido con saque
 
-// Mapeo MEDIDO en banco 2026-07-28 (robot DELANTERO) — COPIA DEL PRINCIPAL
+// Mapeo MEDIDO en banco 2026-07-28 (robot DELANTERO) — COPIA DEL PARTIDO
 #define IZQ_INA 8
 #define IZQ_INB 7
 #define IZQ_PWM 6
@@ -178,81 +189,92 @@ const unsigned long BAUDIOS = 19200;
 // =====================================================================
 //          LOS NUMEROS QUE SE CAMBIAN DESDE LA VENTANA
 // =====================================================================
-//   Valores por defecto: del PANEL DE CONTROL del principal (27/10).
-//   Se cambian con "=NOMBRE valor" sin recargar, y la orden "0" vuelve a
-//   ESTOS. Si en el principal cambia alguno, cambiarlo aca tambien.
-//   Los que dicen "solo de esta prueba" no existen en el principal.
+//   [01/12] Valores por defecto: los de partido-con-saque/partido-con-saque.ino
+//   de hoy (el UNICO programa que usa el equipo; hasta el 10/11 eran los
+//   del principal). Se cambian con "=NOMBRE valor" sin recargar, y la orden
+//   "0" vuelve a ESTOS. Si en el partido con saque cambia alguno, cambiarlo
+//   aca tambien (la autoprueba de tablero.py compara los dos archivos).
+//   Los que dicen "solo de esta prueba" no existen en el partido con saque.
 // =====================================================================
 
-// ---------- 1 PATADA (secciones 8 y 9 del panel del principal) ----------
-int   VEL_PATADA       = 180;   // del PANEL DE CONTROL del principal (27/10). Fuerza del golpe
-int   MS_PATADA        = 450;   // del PANEL DE CONTROL del principal (27/10). Cuanto dura el golpe (ms)
-int   TRIM_PATADA      = 5;     // del PANEL DE CONTROL del principal (27/10). Se va a la DERECHA: subir
-float KP_PATADA        = 6.0;   // del PANEL DE CONTROL del principal (27/10). Corrige por GRADO torcido
-float KD_PATADA        = 0.6;   // del PANEL DE CONTROL del principal (27/10). Corrige por GRADO/SEGUNDO
-int   VEL_RETROCESO    = 110;   // del PANEL DE CONTROL del principal (27/10). Marcha atras despues del golpe
-int   MS_RETROCESO     = 700;   // del PANEL DE CONTROL del principal (27/10). ...durante esto (ms)
+// ---------- 1 PATADA ----------
+int   VEL_PATADA       = 190;   // del partido con saque (01/12). Fuerza del golpe
+int   MS_PATADA        = 450;   // del partido con saque (01/12). Cuanto dura el golpe (ms)
+int   TRIM_PATADA      = 5;     // del partido con saque (01/12). Se va a la DERECHA: subir
+float KP_PATADA        = 6.0;   // del partido con saque (01/12). Corrige por GRADO torcido
+float KD_PATADA        = 0.6;   // del partido con saque (01/12). Corrige por GRADO/SEGUNDO
+int   VEL_RETROCESO    = 110;   // del partido con saque (01/12). Marcha atras despues del golpe...
+int   MS_RETROCESO     = 0;     // del partido con saque (01/12). ...durante esto (ms). 0 = NO retrocede
 int   LAZO             = 1;     // solo de esta prueba. 1 = corrector del giroscopio prendido (como juega).
                                 //   0 = golpe con el trim solo: sirve para ajustar TRIM_PATADA
 int   TRASERA_TRABADA  = 1;     // solo de esta prueba. 1 = trasera trabada en el golpe (como juega). 0 = suelta
-int   SIN_ESPERA       = 0;     // solo de esta prueba. 1 = el chequeo del giroscopio SIN el delay(200)
-                                //   de la libreria (ver estadoGiroSinEspera). 0 = como juega hoy
+int   SIN_ESPERA       = 1;     // solo de esta prueba. 1 = como juega (el partido con saque desde el 01/12):
+                                //   el chequeo del giroscopio lee el registro 0x39 directo, sin esperar.
+                                //   0 = el modo VIEJO (bno.getSystemStatus, que clava el programa 200 ms),
+                                //   para comparar
 
 // ---------- 2 AVANCE ----------
-int   VEL_AVANCE       = 95;    // del PANEL DE CONTROL del principal (27/10). Fuerza yendo a la pelota de LEJOS
+int   VEL_AVANCE       = 110;   // del partido con saque (01/12). Fuerza yendo a la pelota de LEJOS
 int   MS_PRUEBA_AVANCE = 800;   // solo de esta prueba. Cuanto avanza (ms)
 
 // ---------- 3, 4 y 5 ESCAPES DE LA LINEA ----------
-int           VEL_ESCAPE_FUERTE  = 135;   // del PANEL DE CONTROL del principal (27/10). Fuerza del escape
-unsigned long MS_RETROCESO_LINEA = 210;   // del PANEL DE CONTROL del principal (27/10). Cuanto dura (ms)
+int           VEL_ESCAPE_FUERTE  = 135;   // del partido con saque (01/12). Fuerza del escape
+unsigned long MS_RETROCESO_LINEA = 210;   // del partido con saque (01/12). Cuanto dura (ms)
 
 // ---------- 6 ORBITA ----------
-int   VEL_ORB_IMPULSO  = 120;   // del PANEL DE CONTROL del principal (27/10). Golpe de la trasera al arrancar
-int   MS_ORB_IMPULSO   = 300;   // del PANEL DE CONTROL del principal (27/10). Cuanto dura ese golpe (ms)
-int   VEL_ORB_TRASERA  = 67;    // del PANEL DE CONTROL del principal (27/10). Fuerza de la vuelta (crucero)
-int   VEL_ORB_FRENTE   = 30;    // del PANEL DE CONTROL del principal (27/10). Las de adelante, DEBAJO del piso
+int   VEL_ORB_IMPULSO  = 120;   // del partido con saque (01/12). Golpe de la trasera al arrancar
+int   MS_ORB_IMPULSO   = 300;   // del partido con saque (01/12). Cuanto dura ese golpe (ms)
+int   VEL_ORB_TRASERA  = 77;    // del partido con saque (01/12). Fuerza de la vuelta (crucero)
+int   VEL_ORB_FRENTE   = 30;    // del partido con saque (01/12). Las de adelante, DEBAJO del piso
 int   MS_PRUEBA_ORBITA = 3000;  // solo de esta prueba. Cuanto orbita (ms)
-const bool ORBITA_INVERTIDA = true;          // del PANEL DE CONTROL del principal (27/10). NO se cambia aca
+const bool ORBITA_INVERTIDA = true;          // del partido con saque (01/12). NO se cambia aca
 int   SENTIDO_ORBITA   = !ORBITA_INVERTIDA;  // solo de esta prueba. Para que lado orbita (0 o 1). Arranca
-                                             //   en el lado "de siempre" del principal (!ORBITA_INVERTIDA)
+                                             //   en el lado "de siempre" del partido (!ORBITA_INVERTIDA)
 
 // ---------- 7 GIRO DE BUSQUEDA ----------
-int           VEL_GIRO_CONTINUO = 35;    // del PANEL DE CONTROL del principal (27/10). Fuerza del giro
-int           RAMPA_GIRO_PASO   = 10;    // del PANEL DE CONTROL del principal (27/10). Sube esto de fuerza...
-unsigned long RAMPA_GIRO_MS     = 10;    // del PANEL DE CONTROL del principal (27/10). ...cada esto (ms)
+int           VEL_GIRO_CONTINUO = 45;    // del partido con saque (01/12). Fuerza del giro
+int           RAMPA_GIRO_PASO   = 10;    // del partido con saque (01/12). Sube esto de fuerza...
+unsigned long RAMPA_GIRO_MS     = 10;    // del partido con saque (01/12). ...cada esto (ms)
 int           MS_PRUEBA_GIRO    = 2000;  // solo de esta prueba. Cuanto gira (ms)
 
-// ---------- 8 SAQUE [10/11]: los del PARTIDO CON SAQUE (partido-con-saque.ino) ----------
-// En el partido el lado se sortea; aca se elige. La "v" los manda para el partido con saque.
+// ---------- 8 SAQUE: los del PARTIDO CON SAQUE (01/12) ----------
+// En el partido el lado se sortea; aca se elige.
 int   LADO_SAQUE          = 1;      // solo de esta prueba. -1 = IZQUIERDA, 0 = CENTRO (patea derecho), 1 = DERECHA
 float GRADOS_SAQUE        = 60.0;   // del partido con saque. Cuanto se tuerce hacia la pared antes de patear
-float TOL_SAQUE           = 8.0;    // del partido con saque. "Ya llegue": a menos de esto (grados)
-int   VEL_ORB_SAQUE       = 80;     // solo de esta prueba. En el partido con saque la vuelta del saque usa
-                                    //   VEL_ORB_TRASERA (80 alla). El golpe de arranque: VEL_ORB_IMPULSO y MS_ORB_IMPULSO
-int   VEL_SAQUE           = 255;    // del partido con saque. Fuerza del golpe del saque
-int   MS_SAQUE            = 900;    // del partido con saque. Cuanto dura el golpe del saque (ms)
+float TOL_SAQUE_ANTES     = 15.0;   // del partido con saque [01/12]. Patea si le faltan hasta esto para GRADOS_SAQUE...
+float TOL_SAQUE_DESPUES   = 5.0;    // del partido con saque [01/12]. ...o si se paso hasta esto (era TOL_SAQUE, igual para los dos lados)
+int   VEL_IMPULSO_SAQUE   = 120;    // del partido con saque [01/12]. Golpe de arranque de la vuelta del saque...
+int   MS_IMPULSO_SAQUE    = 160;    // del partido con saque [01/12]. ...cuanto dura (ms) (antes: los de la orbita normal)
+int   VEL_ORBITA_SAQUE    = 55;     // del partido con saque [01/12]. Fuerza de la vuelta del saque, despues del golpe
+                                    //   (era VEL_ORB_SAQUE, solo de esta prueba)
+int   VEL_SAQUE           = 230;    // del partido con saque. Fuerza del golpe del saque
+int   MS_SAQUE            = 550;    // del partido con saque. Cuanto dura el golpe del saque (ms)
 int   RAMPA_SAQUE_PASO    = 15;     // del partido con saque. El golpe sube de a esto cada RAMPA_PATADA_MS
 int   TRIM_SAQUE          = 10;     // del partido con saque. Se va a la DERECHA: subir
 float KP_SAQUE            = 2.5;    // del partido con saque. Corrige por GRADO torcido
 float KD_SAQUE            = 0.0;    // del partido con saque. Corrige por GRADO/SEGUNDO
 int   VEL_RETROCESO_SAQUE = 155;    // del partido con saque. Marcha atras despues del saque...
-int   MS_RETROCESO_SAQUE  = 300;    // del partido con saque. ...durante esto (ms)
+int   MS_RETROCESO_SAQUE  = 300;    // del partido con saque. ...durante esto (ms). 0 = no retrocede
 int   MS_FRENO_SAQUE      = 200;    // del partido con saque [10/11]. Al llegar FRENA esto (ms) y recien patea (0 = no frena)
-const unsigned long MS_SAQUE_ORBITA_MAX = 3000;   // tope para llegar rodeando (en el partido: 8 s)
+const unsigned long MS_SAQUE_ORBITA_MAX = 3000;   // tope para llegar rodeando (en el partido: 8 s). Mas no entra en el grafico
 
-// ---------- FIJOS: del PANEL DE CONTROL del principal (27/10). Aca NO se cambian ----------
+// ---------- FIJOS: del partido con saque (01/12). Aca NO se cambian ----------
 const int           RAMPA_PATADA_PASO  = 15;
 const unsigned long RAMPA_PATADA_MS    = 5;
 const int           RESTA_MAX          = 120;
 const unsigned long MS_DERIVADA_PATADA = 10;
 const unsigned long MS_CHEQUEO_GIRO    = 500;
-const unsigned long MS_CIEGO_LINEA     = 300;    // del panel: NUNCA menos que MS_RETROCESO_LINEA.
+const unsigned long MS_FUSION_MAX      = 1500;   // tope esperando que arranque la fusion del giroscopio (ms)
+const unsigned long MS_CIEGO_LINEA     = 300;    // del partido: NUNCA menos que MS_RETROCESO_LINEA.
                                                  //   Por eso MS_RETROCESO_LINEA no puede pasar de esto aca
-const bool          GIRO_SIN_BRUJULA   = true;   // giroscopio en modo IMU, como el principal desde el 12/10
+const bool          GIRO_SIN_BRUJULA   = true;   // giroscopio en modo IMU, como el partido desde el 12/10
 const bool          GIRO_INVERTIDO     = true;   // el giro de busqueda es girarContinuo(!GIRO_INVERTIDO)
-int UMBRAL_LINEA[3] = { 424, 434, 440 };         // [MEDIDO 20/10] solo para mostrarlos: aca no se mira la linea
-const int           XP_MAX             = 150;
+int UMBRAL_LINEA[3] = { 436, 375, 491 };         // [MEDIDO 01/12] solo para mostrarlos: aca no se mira la linea
+const int           XP_MAX             = 200;
 const int           XARCO_MAX          = 200;
+const bool          FILTRO_BRILLO_PELOTA = true; // un arco amarillo PEGADO a la pelota es su brillo: no creerle...
+const float         BRILLO_ANG         = 10.0;   // ...si esta a menos de estos grados de la pelota...
+const float         BRILLO_FACTOR      = 1.5;    // ...y a menos de esta cantidad de veces su distancia
 
 
 // =====================================================================
@@ -295,8 +317,8 @@ const unsigned long MS_TOPE_EXTRA        = 1000;  // tope: lo pedido + esto, y s
 // =====================================================================
 //   TIPOS PROPIOS. Van ANTES de cualquier funcion: PlatformIO pone sus
 //   declaraciones automaticas antes de la PRIMERA funcion que encuentra,
-//   y si esa queda arriba de un tipo propio no compila (el principal
-//   tiene el mismo aviso, al lado de velAcercarse).
+//   y si esa queda arriba de un tipo propio no compila (el partido
+//   tiene el mismo aviso, arriba de los PINES).
 // =====================================================================
 enum Modo { ESPERA, CUENTA, MOVIENDO };
 
@@ -305,9 +327,8 @@ struct Ajuste {
   char        tipo;            // 'i' entero, 'u' entero largo, 'f' con decimales, 'b' 1/0
   void*       p;               // la variable de arriba
   float       minimo, maximo;  // lo que acepta "=NOMBRE valor"
-  const char* enElPrincipal;   // como se declara en el PANEL DE CONTROL ("" = no existe alla)
+  const char* enElPartido;     // como se declara en partido-con-saque.ino ("" = no existe alla)
   float       defecto;         // se llena en setup() con el valor de arriba
-  const char* programa;        // [10/11] a que programa va con "v": vacio = el principal
 };
 
 // ⚠ NO MOVER. Es la primera funcion del archivo a proposito: PlatformIO
@@ -321,14 +342,14 @@ void paraQueCompile() {}
 //   LA TABLA DE LOS NUMEROS (para "=NOMBRE valor", "?", "v" y "0")
 // =====================================================================
 // Los rangos son lo que acepta la orden "=". Fuera de eso: #ERROR.
-//   MS_RETROCESO_LINEA hasta MS_CIEGO_LINEA (300): en el principal la ventana
+//   MS_RETROCESO_LINEA hasta MS_CIEGO_LINEA (300): en el partido la ventana
 //     ciega tiene que durar por lo menos lo que el escape. Si el escape dura
 //     mas, a mitad de camino vuelve a mirar la linea y puede cambiar de
 //     direccion: el robot patalea en el borde.
 //   MS_PRUEBA_ORBITA y MS_PRUEBA_GIRO hasta 3000: es lo que entra en el
 //     grafico (MAX_MUESTRAS 300 x una muestra cada 10 ms). Mas tiempo no
 //     mide nada nuevo y es mas rato girando sin mirar la linea.
-const char* EN_SAQUE = "partido-con-saque";    // [10/11] los del saque van al PARTIDO CON SAQUE
+// [01/12] Con "v" TODOS van a partido-con-saque.ino (antes solo los del saque; el resto, al principal).
 Ajuste ajustes[] = {
   { "VEL_PATADA",         'i', &VEL_PATADA,          60,  255, "const int",           0 },
   { "MS_PATADA",          'i', &MS_PATADA,          100, 1000, "const int",           0 },
@@ -354,20 +375,23 @@ Ajuste ajustes[] = {
   { "RAMPA_GIRO_PASO",    'i', &RAMPA_GIRO_PASO,      1,  255, "const int",           0 },
   { "RAMPA_GIRO_MS",      'u', &RAMPA_GIRO_MS,        1,  200, "const unsigned long", 0 },
   { "MS_PRUEBA_GIRO",     'i', &MS_PRUEBA_GIRO,     300, 3000, "",                    0 },
-  // [10/11] 8 SAQUE
+  // [10/11] 8 SAQUE  [01/12] con la ventana y la vuelta propias del partido con saque
   { "LADO_SAQUE",          'i', &LADO_SAQUE,           -1,    1, "",            0 },
-  { "GRADOS_SAQUE",        'f', &GRADOS_SAQUE,          0,  120, "const float", 0, EN_SAQUE },
-  { "TOL_SAQUE",           'f', &TOL_SAQUE,             1,   30, "const float", 0, EN_SAQUE },
-  { "VEL_ORB_SAQUE",       'i', &VEL_ORB_SAQUE,         0,  255, "",            0 },
-  { "VEL_SAQUE",           'i', &VEL_SAQUE,            60,  255, "const int",   0, EN_SAQUE },
-  { "MS_SAQUE",            'i', &MS_SAQUE,            100, 1500, "const int",   0, EN_SAQUE },
-  { "RAMPA_SAQUE_PASO",    'i', &RAMPA_SAQUE_PASO,      1,  255, "const int",   0, EN_SAQUE },
-  { "TRIM_SAQUE",          'i', &TRIM_SAQUE,          -60,   60, "const int",   0, EN_SAQUE },
-  { "KP_SAQUE",            'f', &KP_SAQUE,              0,   20, "const float", 0, EN_SAQUE },
-  { "KD_SAQUE",            'f', &KD_SAQUE,              0,    5, "const float", 0, EN_SAQUE },
-  { "VEL_RETROCESO_SAQUE", 'i', &VEL_RETROCESO_SAQUE,   0,  255, "const int",   0, EN_SAQUE },
-  { "MS_RETROCESO_SAQUE",  'i', &MS_RETROCESO_SAQUE,    0, 1500, "const int",   0, EN_SAQUE },
-  { "MS_FRENO_SAQUE",      'i', &MS_FRENO_SAQUE,        0, 1000, "const int",   0, EN_SAQUE },
+  { "GRADOS_SAQUE",        'f', &GRADOS_SAQUE,          0,  120, "const float", 0 },
+  { "TOL_SAQUE_ANTES",     'f', &TOL_SAQUE_ANTES,       0,   60, "const float", 0 },
+  { "TOL_SAQUE_DESPUES",   'f', &TOL_SAQUE_DESPUES,     0,   60, "const float", 0 },
+  { "VEL_IMPULSO_SAQUE",   'i', &VEL_IMPULSO_SAQUE,     0,  255, "const int",   0 },
+  { "MS_IMPULSO_SAQUE",    'i', &MS_IMPULSO_SAQUE,      0, 2000, "const int",   0 },
+  { "VEL_ORBITA_SAQUE",    'i', &VEL_ORBITA_SAQUE,      0,  255, "const int",   0 },
+  { "VEL_SAQUE",           'i', &VEL_SAQUE,            60,  255, "const int",   0 },
+  { "MS_SAQUE",            'i', &MS_SAQUE,            100, 1500, "const int",   0 },
+  { "RAMPA_SAQUE_PASO",    'i', &RAMPA_SAQUE_PASO,      1,  255, "const int",   0 },
+  { "TRIM_SAQUE",          'i', &TRIM_SAQUE,          -60,   60, "const int",   0 },
+  { "KP_SAQUE",            'f', &KP_SAQUE,              0,   20, "const float", 0 },
+  { "KD_SAQUE",            'f', &KD_SAQUE,              0,    5, "const float", 0 },
+  { "VEL_RETROCESO_SAQUE", 'i', &VEL_RETROCESO_SAQUE,   0,  255, "const int",   0 },
+  { "MS_RETROCESO_SAQUE",  'i', &MS_RETROCESO_SAQUE,    0, 1500, "const int",   0 },
+  { "MS_FRENO_SAQUE",      'i', &MS_FRENO_SAQUE,        0, 1000, "const int",   0 },
 };
 const int N_AJUSTES = sizeof(ajustes) / sizeof(ajustes[0]);
 
@@ -399,7 +423,7 @@ const char* NOMBRE_NOTA[] = { "PROLIJO", "CASI", "ZIGZAGUEA", "SE_TUERCE",
 //   ESTADO DEL PROGRAMA
 // =====================================================================
 
-// ---------- giroscopio (igual que el principal) ----------
+// ---------- giroscopio (igual que el partido) ----------
 Adafruit_BNO055 bno = Adafruit_BNO055(55, 0x28);
 bool  hayGiroscopo      = false;
 bool  giroCaido         = false;      // lo dice el propio chip, no lo adivinamos
@@ -413,7 +437,7 @@ const int PIN_VERSION_PLACA = 32;
 int  pinLinea[3]  = { A11, A13, A12 };   // Mark1; se corrige en setup()
 const char* versionPlaca = "?";
 
-// ---------- camara (COPIA DEL PRINCIPAL) ----------
+// ---------- camara (COPIA DEL PARTIDO) ----------
 int Xp = 0, Yp = 0;
 int Xam = 0, Yam = 0;              // arco AMARILLO (byte 202)
 int Xaz = 0, Yaz = 0;              // arco AZUL     (byte 203)
@@ -425,10 +449,11 @@ unsigned long t_ultimoAmarillo = 0;
 unsigned long t_ultimoAzul     = 0;
 unsigned long t_ultimoPaquete  = 0;
 unsigned long nPaquetes = 0, nTirados = 0;
+unsigned long nBrillos = 0;        // arcos amarillos descartados por ser el brillo de la pelota (total)
 unsigned long t_contadores = 0;
 unsigned long paquetesPorSegundo = 0;
 
-// ---------- el giro de busqueda (COPIA DEL PRINCIPAL) ----------
+// ---------- el giro de busqueda (COPIA DEL PARTIDO) ----------
 int  pwmGiroBusc = 0;              // PWM actual de la rampa del giro
 unsigned long t_rampaGiro = 0;
 
@@ -480,7 +505,7 @@ bool  saqueNoLlego   = false;      // se acabo MS_SAQUE_ORBITA_MAX rodeando
 
 
 // =====================================================================
-//                    MOTORES — COPIA DEL PRINCIPAL
+//                    MOTORES — COPIA DEL PARTIDO
 // =====================================================================
 
 // SOLTAR los motores. NO es frenar: el robot sigue de largo por inercia.
@@ -497,7 +522,7 @@ void frenar() {
   digitalWrite(TRA_INA, 0); digitalWrite(TRA_INB, 0); analogWrite(TRA_PWM, 255);
 }
 
-// COPIA DEL PRINCIPAL.
+// COPIA DEL PARTIDO.
 void motoresRotando(bool sentidoA, int vel) {
   int a = sentidoA ? 1 : 0;
   int b = sentidoA ? 0 : 1;
@@ -506,7 +531,7 @@ void motoresRotando(bool sentidoA, int vel) {
   analogWrite(TRA_PWM, vel); digitalWrite(TRA_INA, a); digitalWrite(TRA_INB, b);
 }
 
-// COPIA DEL PRINCIPAL. Las dos de adelante empujan y la TRASERA va TRABADA.
+// COPIA DEL PARTIDO. Las dos de adelante empujan y la TRASERA va TRABADA.
 // Lo unico agregado es el "if (TRASERA_TRABADA)", igual que en
 // patada-derecha (su tecla b): deja comparar con la trasera suelta.
 void motoresPatada(int vi, int vd) {
@@ -521,21 +546,21 @@ void motoresPatada(int vi, int vd) {
   }
 }
 
-// COPIA DEL PRINCIPAL. Avanzar sin corregir nada: trasera suelta.
+// COPIA DEL PARTIDO. Avanzar sin corregir nada: trasera suelta.
 void avanzar(int vel) {
   analogWrite(IZQ_PWM, vel); digitalWrite(IZQ_INA, 1); digitalWrite(IZQ_INB, 0);
   analogWrite(DER_PWM, vel); digitalWrite(DER_INA, 0); digitalWrite(DER_INB, 1);
   analogWrite(TRA_PWM, 0);   digitalWrite(TRA_INA, 0); digitalWrite(TRA_INB, 0);
 }
 
-// COPIA DEL PRINCIPAL. Marcha atras: las dos de adelante al reves, trasera suelta.
+// COPIA DEL PARTIDO. Marcha atras: las dos de adelante al reves, trasera suelta.
 void retroceder(int vel) {
   analogWrite(IZQ_PWM, vel); digitalWrite(IZQ_INA, 0); digitalWrite(IZQ_INB, 1);
   analogWrite(DER_PWM, vel); digitalWrite(DER_INA, 1); digitalWrite(DER_INB, 0);
   analogWrite(TRA_PWM, 0);   digitalWrite(TRA_INA, 0); digitalWrite(TRA_INB, 0);
 }
 
-// COPIA DEL PRINCIPAL. La orbita: adelante suave (debajo del piso, para que
+// COPIA DEL PARTIDO. La orbita: adelante suave (debajo del piso, para que
 // no giren) y la trasera fuerte.
 void orbitar(bool sentidoA, int velTrasera) {
   int a = sentidoA ? 0 : 1;    // las dos de adelante
@@ -545,7 +570,7 @@ void orbitar(bool sentidoA, int velTrasera) {
   analogWrite(TRA_PWM, velTrasera);      digitalWrite(TRA_INA, b); digitalWrite(TRA_INB, a);
 }
 
-// COPIA DEL PRINCIPAL. Escapa de la(s) linea(s) de la mascara:
+// COPIA DEL PARTIDO. Escapa de la(s) linea(s) de la mascara:
 //   bit 0 = sensor 1 (DERECHO)   -> IZQ apagada, sale hacia la delantera izquierda
 //   bit 1 = sensor 2 (IZQUIERDO) -> DER apagada, sale hacia la delantera derecha
 //   bit 2 = sensor 3 (DELANTERO) -> TRA apagada, sale derecho para atras
@@ -580,7 +605,7 @@ void escaparDeLinea(int m, int velocidad) {
   digitalWrite(TRA_INB, pwm[2] < 0 ? 1 : 0);
 }
 
-// COPIA DEL PRINCIPAL. Giro CONTINUO con rampa para BUSCAR la pelota: sube
+// COPIA DEL PARTIDO. Giro CONTINUO con rampa para BUSCAR la pelota: sube
 // el PWM de a RAMPA_GIRO_PASO hasta VEL_GIRO_CONTINUO y se queda ahi.
 void girarContinuo(bool sentidoA) {
   if (millis() - t_rampaGiro >= RAMPA_GIRO_MS) {
@@ -595,10 +620,10 @@ void girarContinuo(bool sentidoA) {
 
 
 // =====================================================================
-//                  GIROSCOPIO — COPIA DEL PRINCIPAL
+//                  GIROSCOPIO — COPIA DEL PARTIDO
 // =====================================================================
 
-// COPIA DEL PRINCIPAL. Diferencia mas corta entre dos angulos, en (-180, 180].
+// COPIA DEL PARTIDO. Diferencia mas corta entre dos angulos, en (-180, 180].
 float diferencia(float objetivo, float actual) {
   float d = objetivo - actual;
   while (d > 180.0)   d -= 360.0;
@@ -606,23 +631,23 @@ float diferencia(float objetivo, float actual) {
   return d;
 }
 
-// ---------- EL CHEQUEO QUE CLAVA EL PROGRAMA (de patada-derecha) ----------
-// bno.getSystemStatus() de la libreria (Adafruit BNO055 1.6.4) TERMINA CON
-// delay(200): 200 ms con el programa entero clavado. Esta funcion lee el
-// MISMO dato (el registro 0x39 del chip, SYS_STATUS) directo por I2C, sin
-// la espera. 5 = la fusion esta corriendo. Devuelve -1 si el chip no
-// contesta (en patada-derecha devolvia 0: para el chequeo es lo mismo,
-// porque los dos son "distinto de 5").
-int estadoGiroSinEspera() {
+// COPIA DEL PARTIDO. Lee un registro del BNO055 directo por I2C, sin las
+// esperas de la libreria (getSystemStatus trae un delay(200) adentro).
+// Devuelve -1 si el chip no contesta. El 0x39 es SYS_STATUS: 5 = la fusion
+// esta corriendo. [01/12] Reemplaza a estadoGiroSinEspera(), que hacia lo
+// mismo (era de patada-derecha).
+int leerRegistroBNO(uint8_t reg) {
   Wire.beginTransmission(0x28);
-  Wire.write(0x39);
-  if (Wire.endTransmission(false) != 0) return -1;
+  Wire.write(reg);
+  if (Wire.endTransmission() != 0) return -1;
   if (Wire.requestFrom(0x28, 1) != 1) return -1;
   return Wire.read();
 }
 
-// COPIA DEL PRINCIPAL (lo unico agregado es el "if (SIN_ESPERA)", como la
-// tecla c de patada-derecha).
+// COPIA DEL PARTIDO [01/12]: el chequeo de salud lee el registro 0x39
+// directo, sin el delay(200) de bno.getSystemStatus(), que clavaba el
+// programa 200 ms cada medio segundo (bitacora 13/10). Lo unico agregado es
+// el modo VIEJO, SIN_ESPERA = 0: el chequeo de antes, solo para comparar.
 float rumboActual() {
   sensors_event_t evento;
   bno.getEvent(&evento);
@@ -630,13 +655,14 @@ float rumboActual() {
 
   if (millis() - t_chequeoGiro > MS_CHEQUEO_GIRO) {
     t_chequeoGiro = millis();
-    if (SIN_ESPERA) {
-      giroCaido = (estadoGiroSinEspera() != 5);
-      return ultimoRumbo;
+    if (SIN_ESPERA) {                        // como el partido con saque
+      int s = leerRegistroBNO(0x39);         // [01/12] SYS_STATUS directo, sin el delay(200) de la libreria
+      giroCaido = (s != 5);                  // 5 = algoritmo de fusion corriendo (-1 = no contesto: tambien caido)
+    } else {                                 // el modo VIEJO (hasta el 01/12): clava 200 ms
+      uint8_t sys = 0, autotest = 0, err = 0;
+      bno.getSystemStatus(&sys, &autotest, &err);
+      giroCaido = (sys != 5);
     }
-    uint8_t sys = 0, autotest = 0, err = 0;
-    bno.getSystemStatus(&sys, &autotest, &err);
-    giroCaido = (sys != 5);                  // 5 = algoritmo de fusion corriendo
   }
   return ultimoRumbo;
 }
@@ -650,20 +676,30 @@ float rumboSinChequeo() {
   return evento.orientation.x;
 }
 
-// COPIA DEL PRINCIPAL.
+// COPIA DEL PARTIDO.
 bool giroscopoSano() {
   return hayGiroscopo && !giroCaido;
 }
 
-// COPIA DEL PRINCIPAL. Enciende el BNO055 (modo IMU con GIRO_SIN_BRUJULA).
+// COPIA DEL PARTIDO. Enciende el BNO055 (modo IMU con GIRO_SIN_BRUJULA).
+// setExtCrystalUse reinicia la fusion: pregunta cada 20 ms (registro 0x39,
+// sin la espera de la libreria) y sigue apenas la fusion corre, DOS veces
+// seguidas. (Sin el msFusion del partido: aca no hay telemetria.)
 bool arrancarGiroscopo() {
   if (!bno.begin(GIRO_SIN_BRUJULA ? OPERATION_MODE_IMUPLUS : OPERATION_MODE_NDOF)) return false;
   bno.setExtCrystalUse(true);
-  delay(700);                      // AHORA despues: setExtCrystalUse reinicia la
-                                   // fusion, asi que esperar antes no servia
-  uint8_t sys = 0, autotest = 0, err = 0;
-  bno.getSystemStatus(&sys, &autotest, &err);
+  uint8_t sys = 0;
+  int seguidos = 0;
+  unsigned long t0 = millis();
+  while (millis() - t0 < MS_FUSION_MAX) {
+    int s = leerRegistroBNO(0x39);
+    sys = (s < 0) ? 0 : (uint8_t)s;
+    seguidos = (sys == 5) ? seguidos + 1 : 0;
+    if (seguidos >= 2) break;
+    delay(20);
+  }
   if (sys != 5) {
+    int err = leerRegistroBNO(0x3A);   // SYS_ERR
     Serial.print("   la fusion NO esta corriendo (SYS_STATUS="); Serial.print(sys);
     Serial.print(", SYS_ERR="); Serial.print(err);
     Serial.println("). Corre pruebas/giroscopo-crudo/ para ver que pasa.");
@@ -677,21 +713,21 @@ bool arrancarGiroscopo() {
 
 
 // =====================================================================
-//           EL GOLPE DERECHO DE LA PATADA — COPIA DEL PRINCIPAL
+//           EL GOLPE DERECHO DE LA PATADA — COPIA DEL PARTIDO
 // =====================================================================
 
 float         errPatadaPrevio = 0;
 unsigned long t_derivPatada   = 0;
 float         derivPatada     = 0;
 
-// COPIA DEL PRINCIPAL.
+// COPIA DEL PARTIDO.
 void reiniciarDerivadaPatada() {
   errPatadaPrevio = 0;
   t_derivPatada   = 0;
   derivPatada     = 0;
 }
 
-// COPIA DEL PRINCIPAL: trim fijo + proporcional + derivativo, repartido
+// COPIA DEL PARTIDO: trim fijo + proporcional + derivativo, repartido
 // entre las dos ruedas (a una le suma y a la otra le resta).
 // [10/11] Con pateandoSaque usa los numeros del saque, como partido-con-saque.
 void avanzarDerecho(int vel, float rumboObjetivo) {
@@ -721,7 +757,7 @@ void avanzarDerecho(int vel, float rumboObjetivo) {
   motoresPatada(vi, vd);
 }
 
-// COPIA DEL PRINCIPAL: la rampa de arranque del golpe.
+// COPIA DEL PARTIDO: la rampa de arranque del golpe.
 int           pwmRampaPatada = 0;
 unsigned long t_rampaPatada  = 0;
 
@@ -744,9 +780,27 @@ int rampaPatada(int objetivo) {
 
 
 // =====================================================================
-//                    CAMARA — COPIA DEL PRINCIPAL
+//                    CAMARA — COPIA DEL PARTIDO
 // =====================================================================
 // Aca la camara NO mueve nada: solo se muestra en el #S.
+
+// COPIA DEL PARTIDO. Se compara en grados y no en cm.
+float anguloDe(int X, int Y) {
+  if (X <= 0) return 0.0;                    // sin dato, no invento un angulo
+  return atan2((float)Y, (float)X) * 180.0 / PI;
+}
+
+// COPIA DEL PARTIDO. [03/11] Con mucha luz, el brillo de la pelota la camara
+// lo ve amarillo y lo manda como ARCO, pegado a la pelota. Un arco de verdad
+// nunca esta pegado a la pelota: por eso se decide por la posicion.
+bool esBrilloDeLaPelota(int xa, int ya) {
+  if (!FILTRO_BRILLO_PELOTA) return false;
+  if (!((Xp > 0) && (Xp <= XP_MAX) && (abs(Yp) < 100))) return false;   // sin pelota en este paquete
+  float dif = fabs(diferencia(anguloDe(xa, ya), anguloDe(Xp, Yp)));
+  return (dif <= BRILLO_ANG) && (xa <= Xp * BRILLO_FACTOR);
+}
+
+// COPIA DEL PARTIDO.
 void leerCamara() {
   while (Serial1.available() >= 9) {
     int h1 = Serial1.read();
@@ -774,8 +828,12 @@ void leerCamara() {
         t_ultimaPelota = millis();
       }
       if ((Xam > 0) && (Xam <= XARCO_MAX) && (abs(Yam) < 100)) {
-        XamBueno = Xam; YamBueno = Yam;
-        t_ultimoAmarillo = millis();
+        if (esBrilloDeLaPelota(Xam, Yam)) {
+          nBrillos++;                       // es el brillo de la pelota: no es el arco
+        } else {
+          XamBueno = Xam; YamBueno = Yam;
+          t_ultimoAmarillo = millis();
+        }
       }
       if ((Xaz > 0) && (Xaz <= XARCO_MAX) && (abs(Yaz) < 100)) {
         XazBueno = Xaz; YazBueno = Yaz;
@@ -869,72 +927,66 @@ void mandarValores() {
   finDeLinea();
 }
 
-void volverAlPrincipal() {
+void volverAlPartido() {
   for (int i = 0; i < N_AJUSTES; i++) ponerValor(i, ajustes[i].defecto);
 }
 
-// La orden "v": las lineas para pegar en el PANEL DE CONTROL del principal.
+// La orden "v": las lineas para pegar en partido-con-saque.ino [01/12: TODAS
+// van ahi; antes iban al principal, menos las del saque].
 // Van SOLO las que cambiaron y existen alla: pegar las demas no cambiaria
-// nada, y si mientras tanto alguien toco el principal, lo pisaria.
+// nada, y si mientras tanto alguien toco el partido con saque, lo pisaria.
 void mandarPanel() {
   finDeLinea();
-  decir("--- PARA COPIAR AL PANEL DE CONTROL del principal (funciona/delantero/delantero.ino) ---");
+  decir("--- PARA COPIAR AL PARTIDO CON SAQUE (partido-con-saque/partido-con-saque.ino) ---");
   decir("Buscar cada nombre (Ctrl+F) y cambiar SOLO esa linea. UN CAMBIO POR VEZ, y anotarlo en la bitacora.");
   int cuantas = 0, deLaPrueba = 0;
   for (int i = 0; i < N_AJUSTES; i++) {
     if (!cambiado(i)) continue;
-    if (ajustes[i].enElPrincipal[0] == 0) { deLaPrueba++; continue; }
+    if (ajustes[i].enElPartido[0] == 0) { deLaPrueba++; continue; }
     cuantas++;
   }
-  if (cuantas == 0) decir("(nada para copiar: los numeros del principal estan todos igual que aca)");
+  if (cuantas == 0) decir("(nada para copiar: los numeros del partido con saque estan todos igual que aca)");
   if (deLaPrueba > 0) {
     Serial.print("(no se copian porque son solo de esta prueba:");
     for (int i = 0; i < N_AJUSTES; i++) {
-      if (!cambiado(i) || ajustes[i].enElPrincipal[0] != 0) continue;
+      if (!cambiado(i) || ajustes[i].enElPartido[0] != 0) continue;
       Serial.print(' '); Serial.print(ajustes[i].nombre);
     }
     Serial.print(')'); finDeLinea();
   }
-  if (SIN_ESPERA) {
-    decir("SIN_ESPERA = 1 no es un numero: en el principal es un cambio de CODIGO en rumboActual().");
-    decir("Si sirvio, pedirlo (no se arregla pegando una linea).");
+  if (!SIN_ESPERA) {
+    decir("SIN_ESPERA = 0 es el chequeo VIEJO del giroscopio (clava 200 ms), solo para comparar:");
+    decir("el partido con saque ya no lo usa desde el 01/12. No se copia.");
   }
-  bool haySaque = false;
   for (int i = 0; i < N_AJUSTES; i++) {
-    if (!cambiado(i) || ajustes[i].enElPrincipal[0] == 0) continue;
+    if (!cambiado(i) || ajustes[i].enElPartido[0] == 0) continue;
     Serial.print("#PANEL ");
-    Serial.print(ajustes[i].enElPrincipal);
+    Serial.print(ajustes[i].enElPartido);
     Serial.print(' ');
     Serial.print(ajustes[i].nombre);
     Serial.print(" = ");
     imprimirNumero(valorDe(i), ajustes[i].tipo);
     Serial.print(';');
-    if (ajustes[i].programa) {               // [10/11] los del saque
-      Serial.print("   // en "); Serial.print(ajustes[i].programa);
-      haySaque = true;
-    }
     finDeLinea();
   }
   decir("#FINPANEL");
-  if (haySaque)
-    decir("Los que dicen 'en partido-con-saque' van en partido-con-saque/partido-con-saque.ino, NO en el principal.");
 }
 
 void ayuda() {
   finDeLinea();
   decir("------------------- TABLERO DEL DELANTERO -------------------");
   decir("MOVIMIENTOS (el robot SE MUEVE 1,5 s despues de pedirlo):");
-  decir("  !1 PATADA     golpe + retroceso, como en el partido");
+  decir("  !1 PATADA     golpe + retroceso, como en el partido (con MS_RETROCESO = 0 no retrocede)");
   decir("  !2 AVANCE     avanzar derecho (el del partido no corrige el rumbo)");
   decir("  !3 ESCAPE_S1  escape de linea del sensor 1 (DERECHO): sale adelante a la izquierda");
   decir("  !4 ESCAPE_S2  escape del sensor 2 (IZQUIERDO): sale adelante a la derecha");
   decir("  !5 ESCAPE_S3  escape del sensor 3 (DELANTERO): sale derecho para atras");
   decir("  !6 ORBITA     la vuelta alrededor de la pelota (sin pelota)");
   decir("  !7 GIRO       el giro continuo de busqueda");
-  decir("  !8 SAQUE      el saque: rodea a ciegas hasta GRADOS_SAQUE (lado LADO_SAQUE) y patea");
+  decir("  !8 SAQUE      el saque: rodea a ciegas (lado LADO_SAQUE) hasta la ventana de GRADOS_SAQUE y patea");
   decir("PARAR: x   (y CUALQUIER tecla en la cuenta o mientras se mueve; Enter solo no)");
   decir("CAMBIAR UN NUMERO: =NOMBRE valor   por ejemplo  =TRIM_PATADA 7");
-  decir("OTRAS: ? esta ayuda   v copiar al principal   0 volver a los del principal   h saludo");
+  decir("OTRAS: ? esta ayuda   v copiar al partido con saque   0 volver a los del partido con saque   h saludo");
   decir("OJO: NO MIRA LA LINEA BLANCA. En el piso, con lugar alrededor, y el cable flojo.");
   Serial.print("Giroscopio: ");
   if (!hayGiroscopo)    decir("NO CONTESTA. Sin el no se mueve: prender la bateria y pedir un movimiento (lo busca de nuevo).");
@@ -948,19 +1000,18 @@ void ayuda() {
   Serial.print(pinLinea[0]); Serial.print(", ");
   Serial.print(pinLinea[1]); Serial.print(", "); Serial.print(pinLinea[2]);
   decir("  (S1 DERECHO, S2 IZQUIERDO, S3 DELANTERO)");
-  decir("NUMEROS (entre parentesis, el del principal si no es igual):");
+  decir("NUMEROS (entre parentesis, el del partido con saque si no es igual):");
   for (int i = 0; i < N_AJUSTES; i++) {
     Serial.print("  ");
     Serial.print(ajustes[i].nombre);
     for (int k = strlen(ajustes[i].nombre); k < 20; k++) Serial.print(' ');
     imprimirNumero(valorDe(i), ajustes[i].tipo);
     if (cambiado(i)) {
-      Serial.print(ajustes[i].programa ? "   (partido con saque: " : "   (principal: ");
+      Serial.print("   (partido con saque: ");
       imprimirNumero(ajustes[i].defecto, ajustes[i].tipo);
       Serial.print(')');
     }
-    if (ajustes[i].enElPrincipal[0] == 0) Serial.print("   [solo de esta prueba]");
-    else if (ajustes[i].programa)         Serial.print("   [del partido con saque]");   // [10/11]
+    if (ajustes[i].enElPartido[0] == 0) Serial.print("   [solo de esta prueba]");
     finDeLinea();
   }
 }
@@ -988,7 +1039,7 @@ void mandarEstado() {
   Serial.print(" r=");
   if (hayGiroscopo) {
     Serial.print(rumboSinChequeo(), 1);
-    g = estadoGiroSinEspera();
+    g = leerRegistroBNO(0x39);
     giroCaido = (g != 5);
   } else {
     Serial.print("-1");
@@ -1071,7 +1122,7 @@ void anotarGiro(float r, unsigned long ahora) {
 void chequeoRapido(unsigned long ahora) {
   if (ahora - t_chequeoRapido < MS_CHEQUEO_GIRO) return;
   t_chequeoRapido = ahora;
-  giroCaido = (estadoGiroSinEspera() != 5);
+  giroCaido = (leerRegistroBNO(0x39) != 5);
 }
 
 
@@ -1202,25 +1253,30 @@ void consejoSaque(int nota) {
     Serial.print(" grados en "); Serial.print(MS_SAQUE_ORBITA_MAX / 1000.0, 1);
     Serial.print(" s (giro "); imprimirGrados(girado); Serial.print(")");
     if (plantadoMax > MS_PLANTADO) { Serial.print(": se planto "); Serial.print(plantadoMax); Serial.print(" ms."); }
-    Serial.print(" Subir VEL_ORB_SAQUE de a 5 (ahora "); Serial.print(VEL_ORB_SAQUE); decir(").");
+    Serial.print(" Subir VEL_ORBITA_SAQUE de a 5 (ahora "); Serial.print(VEL_ORBITA_SAQUE); decir(").");
     if (fabs(girado) < GIRO_MINIMO) {
-      Serial.print("#CONSEJO Casi no arranco: subir MS_ORB_IMPULSO de a 50 (ahora "); Serial.print(MS_ORB_IMPULSO); decir(").");
+      Serial.print("#CONSEJO Casi no arranco: subir MS_IMPULSO_SAQUE de a 20 (ahora "); Serial.print(MS_IMPULSO_SAQUE); decir(").");
     }
     return;
   }
   if (LADO_SAQUE != 0) {
-    float pasado = fabs(gradosAlPatear) - fabs(objetivoSaque);   // + = se paso, - = pateo antes
+    // [01/12] la ventana del partido con saque: patea entre desde y hasta (grados girados)
+    float alPatear = fabs(gradosAlPatear);
+    float desde   = GRADOS_SAQUE - TOL_SAQUE_ANTES;
+    float hasta   = GRADOS_SAQUE + TOL_SAQUE_DESPUES;
+    if (desde < 0) desde = 0;
     Serial.print("#CONSEJO Tenia que girar "); imprimirGrados(fabs(objetivoSaque));
-    Serial.print(" y pateo a los "); imprimirGrados(fabs(gradosAlPatear));
+    Serial.print(" (patea entre "); imprimirGrados(desde); Serial.print(" y "); imprimirGrados(hasta);
+    Serial.print(") y pateo a los "); imprimirGrados(alPatear);
     Serial.print(" (llego en "); Serial.print(msLlegar); Serial.print(" ms)");
-    if (pasado > 5.0) {
-      Serial.print(": se PASO "); imprimirGrados(pasado);
-      Serial.print(". Bajar VEL_ORB_SAQUE de a 5 (ahora "); Serial.print(VEL_ORB_SAQUE); decir(").");
-    } else if (pasado < -5.0) {
-      Serial.print(": pateo "); imprimirGrados(-pasado);
-      Serial.print(" antes. Bajar TOL_SAQUE (ahora "); imprimirDecimal(TOL_SAQUE); decir(").");
+    if (alPatear > hasta) {
+      Serial.print(": se PASO "); imprimirGrados(alPatear - hasta);
+      Serial.print(". Bajar VEL_ORBITA_SAQUE de a 5 (ahora "); Serial.print(VEL_ORBITA_SAQUE); decir(").");
+    } else if (alPatear < desde) {
+      Serial.print(": pateo "); imprimirGrados(desde - alPatear);
+      decir(" antes de la ventana. Avisar.");
     } else {
-      decir(": bien.");
+      decir(": bien (dentro de la ventana).");   // [01/12, revision] la ventana la eligio el equipo: no pedir cambiarla
     }
     if (vueltaSaque) consejo("Arranco a rodear para el lado largo y se dio vuelta: en el partido pasa igual (se da vuelta solo).");
   }
@@ -1260,7 +1316,7 @@ void mandarConsejos(int nota, int comoTermino) {
     Serial.print(" ms (a los "); Serial.print(huecoMs); Serial.print(" ms)");
     if (mov == 1 || mov == 6 || mov == 8) {
       if (SIN_ESPERA) decir(" aunque SIN_ESPERA = 1: es otra cosa. Avisar.");
-      else            decir(": en ese rato no corrige nada. Probar SIN_ESPERA = 1.");
+      else            decir(": es el chequeo VIEJO (SIN_ESPERA = 0). El partido con saque ya no lo tiene: volver a 1.");
     } else {
       decir(": en este movimiento no deberia pasar. Avisar.");
     }
@@ -1286,13 +1342,17 @@ void resumenParaPersonas(int nota) {
     if (vueltaSaque) Serial.print(" (se dio vuelta)");
     Serial.print("   GOLPE: pico "); imprimirGrados(pico);
     Serial.print("   final "); imprimirGrados(fin);
-    Serial.print("   despues del retroceso "); imprimirGrados(fin2);
+    if (MS_RETROCESO_SAQUE > 0) { Serial.print("   despues del retroceso "); imprimirGrados(fin2); }
+    else                          Serial.print("   sin retroceso");
     Serial.print("   cruces "); Serial.print(cruces);
   } else if (mov <= 5) {
     Serial.print("   pico "); imprimirGrados(pico);
     Serial.print(" a los "); Serial.print(picoMs); Serial.print(" ms (200 ms: ");
     imprimirGrados(pico200); Serial.print(")   final "); imprimirGrados(fin);
-    if (mov == 1) { Serial.print("   despues del retroceso "); imprimirGrados(fin2); }
+    if (mov == 1) {
+      if (MS_RETROCESO > 0) { Serial.print("   despues del retroceso "); imprimirGrados(fin2); }
+      else                    Serial.print("   sin retroceso");   // [01/12] como el partido con saque
+    }
     Serial.print("   cruces "); Serial.print(cruces);
   } else {
     Serial.print("   giro "); imprimirGrados(girado);
@@ -1444,27 +1504,21 @@ void arrancarMovimiento() {
 
   if (mov == 1) {
     // ---- como empezarGolpe() de patada-derecha ----
-    // En espera nadie le pregunta al giroscopio si sigue vivo con la
-    // libreria, asi que se le pregunta aca. Tarda 200 ms, pero el robot
-    // todavia esta quieto.
-    if (hayGiroscopo) {
-      uint8_t sys = 0, autotest = 0, err = 0;
-      bno.getSystemStatus(&sys, &autotest, &err);
-      giroCaido = (sys != 5);
-    }
-    // EN EL PARTIDO se llega a la patada desde la orbita, que le pregunta el
-    // rumbo cada 20 ms: el chequeo de 200 ms se repite cada ~500-520 ms. Y
-    // mientras esta clavado en el chequeo no puede decidir patear, asi que
-    // al entrar a la patada el ultimo chequeo fue hace entre ~200 y ~520 ms.
-    // Por eso en el partido el chequeo cae en los primeros ~300 ms del golpe
-    // (o al entrar, todavia quieto, si ya pasaron mas de 500). Aca se sortea
-    // esa EDAD del ultimo chequeo, entre 200 y 520 ms: random(a, b) da de a
-    // hasta b-1. Igual que en pruebas/patada-derecha, para poder comparar.
+    // En espera nadie le pregunta al giroscopio si sigue vivo, asi que se
+    // le pregunta aca (registro directo, sin esperar), todavia quieto.
+    if (hayGiroscopo) giroCaido = (leerRegistroBNO(0x39) != 5);
+    // Donde cae el chequeo durante el golpe. [01/12] Con SIN_ESPERA = 1 (como
+    // el partido con saque) el chequeo no clava nada y esto casi no importa.
+    // Con SIN_ESPERA = 0 (el modo VIEJO): en el partido se llegaba a la patada
+    // desde la orbita, que le pregunta el rumbo cada 20 ms, y el chequeo de
+    // 200 ms caia en los primeros ~300 ms del golpe (al entrar, el ultimo fue
+    // hace entre ~200 y ~520 ms). Aca se sortea esa EDAD, entre 200 y 520 ms:
+    // random(a, b) da de a hasta b-1. Igual que en pruebas/patada-derecha.
     randomSeed(micros());
     t_chequeoGiro = millis() - random(200, MS_CHEQUEO_GIRO + 21);
     unsigned long t0 = millis();
 
-    // ---- COPIA DEL PRINCIPAL: lo que hace cambiarA(PATEA_ADEL) ----
+    // ---- COPIA DEL PARTIDO: lo que hace cambiarA(PATEA_ADEL) ----
     rumboPatadaValido = giroscopoSano();
     if (rumboPatadaValido) rumboAlPatear = rumboActual();
     reiniciarRampaPatada();
@@ -1480,9 +1534,9 @@ void arrancarMovimiento() {
   } else if (mov == 8) {
     // [10/11] COPIA de partido-con-saque: el rumbo del saque sale del rumbo con
     // el que arranca (+ = derecha: el rumbo SUBE girando a la derecha, 15/09).
-    giroCaido = (estadoGiroSinEspera() != 5);
+    giroCaido = (leerRegistroBNO(0x39) != 5);
     if (!giroscopoSano()) { noArranca("sin giroscopio"); return; }
-    t_chequeoGiro = millis() - MS_CHEQUEO_GIRO - 1;   // el chequeo de 200 ms, ahora que esta QUIETO
+    t_chequeoGiro = millis() - MS_CHEQUEO_GIRO - 1;   // el chequeo (con SIN_ESPERA = 0, el de 200 ms) ahora que esta QUIETO
     rumbo0 = rumboActual();
     if (!giroscopoSano()) { noArranca("sin giroscopio"); return; }
     rumboSaque = rumbo0 + LADO_SAQUE * GRADOS_SAQUE;
@@ -1494,10 +1548,11 @@ void arrancarMovimiento() {
     errSaqueInicial = fabs(diferencia(rumboSaque, rumbo0));
     faseSaque = 0;
   } else if (mov == 6) {
-    giroCaido = (estadoGiroSinEspera() != 5);
+    giroCaido = (leerRegistroBNO(0x39) != 5);
     if (!giroscopoSano()) { noArranca("sin giroscopio"); return; }
-    // La orbita del partido lee el rumbo con rumboActual() (con su chequeo
-    // de 200 ms). Alla se llega a ORBITANDO desde AVANZANDO, donde casi
+    // La orbita del partido lee el rumbo con rumboActual() (con su chequeo;
+    // [01/12] desde hoy sin esperar, y lo que sigue importa solo con
+    // SIN_ESPERA = 0, el de 200 ms). Alla se llega a ORBITANDO desde AVANZANDO, donde casi
     // nadie le pregunta al giroscopio, asi que al entrar (cambiarA, con
     // rumboOrbPrevio = rumboActual()) casi siempre toca el chequeo, ANTES de
     // que empiece el golpe de arranque. El siguiente cae a los ~300 ms, justo
@@ -1505,15 +1560,15 @@ void arrancarMovimiento() {
     // el chequeo ahora, con el robot quieto. (Sorteado, a veces caia en medio
     // del golpe y lo alargaba 200 ms: se media un golpe que el partido no da.)
     t_chequeoGiro = millis() - MS_CHEQUEO_GIRO - 1;   // "ya toca preguntarle"
-    rumbo0 = rumboActual();          // como cambiarA(ORBITANDO): clava 200 ms, QUIETO
+    rumbo0 = rumboActual();          // como cambiarA(ORBITANDO). Con SIN_ESPERA = 0 clava 200 ms, QUIETO
     if (!giroscopoSano()) { noArranca("sin giroscopio"); return; }
   } else {
-    giroCaido = (estadoGiroSinEspera() != 5);
+    giroCaido = (leerRegistroBNO(0x39) != 5);
     if (!giroscopoSano()) { noArranca("sin giroscopio"); return; }
     rumbo0 = rumboSinChequeo();
   }
   rumboPrevio = rumbo0;
-  if (mov == 7) pwmGiroBusc = 0;     // como el principal: la busqueda arranca suave
+  if (mov == 7) pwmGiroBusc = 0;     // como el partido: la busqueda arranca suave
 
   // Ultima oportunidad de frenar ANTES de mover (llego algo durante el chequeo).
   if (hayTeclaDeVerdad()) { noArranca("tecla"); tirarLoQueLlego(); return; }
@@ -1535,7 +1590,7 @@ void pasoPatada() {
   unsigned long enFase = millis() - t_fase;
 
   if (fasePatada == 1) {
-    // ---- COPIA DEL PRINCIPAL: el estado PATEA_ADEL ----
+    // ---- COPIA DEL PARTIDO: el estado PATEA_ADEL ----
     int vel = rampaPatada(VEL_PATADA);
     bool conLazo = (giroscopoSano() && rumboPatadaValido);
     if (conLazo && LAZO) avanzarDerecho(vel, rumboAlPatear);     // "&& LAZO" es de la prueba
@@ -1550,12 +1605,15 @@ void pasoPatada() {
       guardarMuestra(enFase, errP, 'g');
     }
     if (enFase >= (unsigned long)MS_PATADA) {
-      fasePatada = 2;                  // en el principal: cambiarA(PATEA_ATRAS), sin freno
       t_fase = millis();
       duro = t_fase - t_inicio;        // lo que duro DE VERDAD el golpe
+      // [01/12] como el partido con saque: con MS_RETROCESO = 0 no retrocede
+      // (alla va directo a buscar). Sin retroceso, "despues" = como termino el golpe.
+      if (MS_RETROCESO <= 0) { fin2 = fin; terminarMovimiento(TERMINO_BIEN); return; }
+      fasePatada = 2;                  // en el partido: cambiarA(PATEA_ATRAS), sin freno
     }
   } else {
-    retroceder(VEL_RETROCESO);         // COPIA DEL PRINCIPAL: el estado PATEA_ATRAS
+    retroceder(VEL_RETROCESO);         // COPIA DEL PARTIDO: el estado PATEA_ATRAS
 
     // El retroceso del partido NO mira el giroscopio. Aca se lo lee aparte,
     // cada 10 ms y sin el chequeo de 200 ms: es solo para anotar.
@@ -1590,7 +1648,7 @@ void pasoDerecho(unsigned long ahora, unsigned long enMov) {
 
 // ---------- 6 ORBITA ----------
 void pasoOrbita(unsigned long ahora, unsigned long enMov) {
-  // COPIA DEL PRINCIPAL: la rama de ORBITANDO que empuja la orbita.
+  // COPIA DEL PARTIDO: la rama de ORBITANDO que empuja la orbita.
   bool enImpulso = (enMov < (unsigned long)MS_ORB_IMPULSO);
   orbitar(SENTIDO_ORBITA != 0, enImpulso ? VEL_ORB_IMPULSO : VEL_ORB_TRASERA);
 
@@ -1607,7 +1665,7 @@ void pasoOrbita(unsigned long ahora, unsigned long enMov) {
 
 // ---------- 7 GIRO de busqueda ----------
 void pasoGiro(unsigned long ahora, unsigned long enMov) {
-  girarContinuo(!GIRO_INVERTIDO);      // COPIA DEL PRINCIPAL: BUSCANDO con BUSCA_CONTINUO
+  girarContinuo(!GIRO_INVERTIDO);      // COPIA DEL PARTIDO: BUSCANDO con BUSCA_CONTINUO
 
   if (!plantadoArmado && pwmGiroBusc >= VEL_GIRO_CONTINUO) armarPlantado(ahora);
   chequeoRapido(ahora);
@@ -1645,7 +1703,11 @@ void pasoSaque(unsigned long ahora, unsigned long enMov) {
     float r = rumboActual();                 // como el partido: con su chequeo
     if (!giroscopoSano()) { terminarMovimiento(FRENO_SIN_GIRO); return; }
     float falta = diferencia(rumboSaque, r);
-    if (fabs(falta) <= TOL_SAQUE) {
+    // [01/12] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES
+    // (antes: TOL_SAQUE, igual para los dos lados). rumbo0 hace de rumboCero.
+    float lado = (diferencia(rumboSaque, rumbo0) >= 0) ? 1.0 : -1.0;   // para que lado es el saque
+    float faltaLado = falta * lado;          // + = todavia no llego, - = se paso
+    if (faltaLado <= TOL_SAQUE_ANTES && faltaLado >= -TOL_SAQUE_DESPUES) {
       anotarGiro(r, ahora);
       guardarMuestra(enMov, diferencia(rumbo0, r), 'o');
       msLlegar = ahora - t_inicio;
@@ -1666,8 +1728,8 @@ void pasoSaque(unsigned long ahora, unsigned long enMov) {
       enFase = 0;
     }
     if (enMov > MS_SAQUE_ORBITA_MAX) { saqueNoLlego = true; terminarMovimiento(TERMINO_BIEN); return; }
-    bool enImpulso = (enFase < (unsigned long)MS_ORB_IMPULSO);
-    orbitar(sentidoSaque, enImpulso ? VEL_ORB_IMPULSO : VEL_ORB_SAQUE);
+    bool enImpulso = (enFase < (unsigned long)MS_IMPULSO_SAQUE);         // [01/12] golpe propio del saque
+    orbitar(sentidoSaque, enImpulso ? VEL_IMPULSO_SAQUE : VEL_ORBITA_SAQUE);   // [01/12] y su vuelta (mas lenta)
     // ---------------------------------------------------------------------------
     if (!enImpulso && !plantadoArmado) armarPlantado(ahora);
     if (ahora - t_muestra >= MS_MUESTRA) {
@@ -1700,10 +1762,12 @@ void pasoSaque(unsigned long ahora, unsigned long enMov) {
       guardarMuestra(enMov, gradosAlPatear + errP, 'g');
     }
     if (enFase >= (unsigned long)MS_SAQUE) {
-      faseSaque = 2;                         // en el partido: cambiarA(PATEA_ATRAS), sin freno
       pateandoSaque = false;
       t_fase = millis();
       duro = t_fase - t_golpe;               // lo que duro DE VERDAD el golpe
+      // [01/12] como el partido con saque: con MS_RETROCESO_SAQUE = 0 no retrocede
+      if (MS_RETROCESO_SAQUE <= 0) { fin2 = fin; terminarMovimiento(TERMINO_BIEN); return; }
+      faseSaque = 2;                         // en el partido: cambiarA(PATEA_ATRAS), sin freno
     }
   } else {
     retroceder(VEL_RETROCESO_SAQUE);         // COPIA de partido-con-saque: la marcha atras del saque
@@ -1784,7 +1848,7 @@ void cambiarNumero(char* s) {
     Serial.print(" a "); imprimirNumero(ajustes[i].maximo, ajustes[i].tipo);
     // Por que esos topes (ver arriba de la tabla):
     if (ajustes[i].p == &MS_RETROCESO_LINEA) {
-      Serial.print(" (mas no: en el principal MS_CIEGO_LINEA = "); Serial.print(MS_CIEGO_LINEA);
+      Serial.print(" (mas no: en el partido MS_CIEGO_LINEA = "); Serial.print(MS_CIEGO_LINEA);
       Serial.print(" tiene que durar por lo menos lo mismo)");
     } else if (ajustes[i].p == &MS_PRUEBA_ORBITA || ajustes[i].p == &MS_PRUEBA_GIRO) {
       Serial.print(" (mas no entra en el grafico)");
@@ -1793,14 +1857,15 @@ void cambiarNumero(char* s) {
     return;
   }
 
-  // SIN_ESPERA: antes de confiar en la lectura rapida se la compara con la
-  // de la libreria. Si no dicen lo mismo, la rapida esta mal y no se prende.
-  // (De patada-derecha, tecla c.)
+  // SIN_ESPERA: al VOLVER a 1 (despues de probar el modo viejo) se compara la
+  // lectura rapida con la de la libreria. Si no dicen lo mismo, la rapida
+  // esta mal y no se prende. (De patada-derecha, tecla c.) [01/12] SIN_ESPERA
+  // arranca en 1, como el partido con saque: el control es solo al volver.
   if (&SIN_ESPERA == (int*)ajustes[i].p && v > 0.5 && !SIN_ESPERA) {
     if (!hayGiroscopo) { mandarError("SIN_ESPERA necesita el giroscopio, y no contesta", "", ""); return; }
     uint8_t lento = 0, autotest = 0, err = 0;
     bno.getSystemStatus(&lento, &autotest, &err);
-    int rapido = estadoGiroSinEspera();
+    int rapido = leerRegistroBNO(0x39);
     if (rapido != (int)lento) {
       Serial.print("#ERROR SIN_ESPERA no se prende: la lectura rapida dio "); Serial.print(rapido);
       Serial.print(" y la de la libreria "); Serial.print(lento); Serial.print(". Avisar.");
@@ -1856,8 +1921,8 @@ void procesarLinea(char* s) {
         mandarPanel();
         return;
       case '0':
-        volverAlPrincipal();
-        decir("Volvieron los numeros del PANEL DE CONTROL del principal (27/10).");
+        volverAlPartido();
+        decir("Volvieron los numeros del partido con saque (01/12).");
         mandarValores();
         return;
     }
@@ -1888,7 +1953,7 @@ void leerOrdenes() {
 // =====================================================================
 
 void setup() {
-  // Los valores de arriba son los "del principal": la orden 0 vuelve a estos.
+  // Los valores de arriba son los "del partido con saque": la orden 0 vuelve a estos.
   for (int i = 0; i < N_AJUSTES; i++) ajustes[i].defecto = valorDe(i);
 
   pinMode(LED, OUTPUT);
@@ -1909,7 +1974,7 @@ void setup() {
   decir(" NO MIRA LA LINEA BLANCA. En el piso, con lugar, cable flojo.");
   decir("=============================================================");
 
-  // --- sensores de linea: COPIA DEL PRINCIPAL (la placa se ve en el pin 32) ---
+  // --- sensores de linea: COPIA DEL PARTIDO (la placa se ve en el pin 32) ---
   pinMode(PIN_VERSION_PLACA, INPUT_PULLDOWN);
   delay(10);
   if (digitalRead(PIN_VERSION_PLACA) == LOW) {

@@ -14,7 +14,7 @@ rem   4. Abre la ventana (pruebas\tablero\tablero.py).
 rem
 rem NO TOCA el programa principal (funciona\delantero). Pero el robot queda
 rem con el TABLERO cargado: al terminar hay que volver a cargar el de partido
-rem con CARGAR-ROBOT.bat (1 azul / 2 amarillo).
+rem con PARTIDO-CON-SAQUE.bat (1 azul / 2 amarillo).
 rem
 rem Sin robot: TABLERO-DEMO.bat abre la misma ventana con un robot de mentira.
 setlocal
@@ -29,7 +29,7 @@ echo ============================================================
 echo    DELANTERO  -  TABLERO  (la ventana con botones)
 echo ============================================================
 echo    NO es el programa de partido. Despues de probar, volver a
-echo    cargar con CARGAR-ROBOT.bat.
+echo    cargar con PARTIDO-CON-SAQUE.bat.
 echo.
 if not exist "%PY%" (
   echo   XXX  No encuentro el Python de PlatformIO en:
@@ -93,7 +93,7 @@ echo    OJO: en estas pruebas el robot NO mira la linea blanca.
 echo    En el piso, con lugar alrededor, y el cable flojo.
 echo.
 echo    AL TERMINAR: cerrar la ventana y volver a cargar el programa
-echo    de partido con CARGAR-ROBOT.bat (1 azul / 2 amarillo).
+echo    de partido con PARTIDO-CON-SAQUE.bat (1 azul / 2 amarillo).
 echo    Si despues van a cargar el ARQUERO en esta PC, cerrar antes
 echo    el Teensy Loader.
 echo ============================================================

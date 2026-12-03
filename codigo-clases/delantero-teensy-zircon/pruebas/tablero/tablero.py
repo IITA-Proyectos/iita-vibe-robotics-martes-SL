@@ -92,7 +92,7 @@ VID_TEENSY = 0x16C0              # el "fabricante" de las Teensy (PJRC): no camb
 PID_SERIE = 0x0483               # una Teensy corriendo un programa, con su puerto COM
 BAUDIOS = 19200
 PROGRAMA = "tablero-delantero"   # lo que dice "#HOLA" si el robot tiene el programa del tablero
-FECHA_CONTRATO = "2026-11-10"      # [10/11] con el 8 SAQUE
+FECHA_CONTRATO = "2026-12-01"      # [01/12] al día con el partido con saque (la ventana mira solo el nombre)
 
 ETIQUETAS = ("HOLA", "S", "V", "OK", "ERROR", "CUENTA", "INICIO", "FRENO",
              "M", "R", "CONSEJO", "PANEL", "FINPANEL")
@@ -138,10 +138,10 @@ NUMEROS = {
     "KP_PATADA":          (0.5, "Corrige por cada grado torcido. Más = corrige más fuerte (y puede zigzaguear).", None),
     "KD_PATADA":          (0.1, "Frena el giro antes de que crezca: baja el pico.", None),
     "VEL_RETROCESO":      (5, "Fuerza de la marcha atrás después del golpe.", None),
-    "MS_RETROCESO":       (50, "Cuánto dura la marcha atrás (ms).", None),
+    "MS_RETROCESO":       (50, "Cuánto dura la marcha atrás (ms). 0 = NO retrocede (como el partido con saque desde el 01/12).", None),
     "LAZO":               (None, "SÍ = corrige con el giroscopio durante el golpe (como juega). NO = solo el TRIM: sirve para ajustar el TRIM. Solo de esta prueba.", ("NO", "SÍ")),
     "TRASERA_TRABADA":    (None, "SÍ = la rueda de atrás queda trabada durante el golpe (como juega). Solo de esta prueba.", ("NO", "SÍ")),
-    "SIN_ESPERA":         (None, "SÍ = mira si el giroscopio anda SIN clavar el programa 200 ms. Si la lectura rápida no coincide, el robot no lo deja. Solo de esta prueba.", ("NO", "SÍ")),
+    "SIN_ESPERA":         (None, "SÍ = como juega (el partido con saque, desde el 01/12): mira si el giroscopio anda SIN clavar el programa. NO = el chequeo VIEJO (clava el programa 200 ms), solo para comparar. Solo de esta prueba.", ("NO", "SÍ")),
     "VEL_AVANCE":         (5, "Fuerza yendo hacia la pelota cuando está lejos.", None),
     "MS_PRUEBA_AVANCE":   (100, "Cuánto avanza en esta prueba (ms). Solo de esta prueba.", None),
     "VEL_ESCAPE_FUERTE":  (5, "Fuerza del escape. Más = se despega más rápido, pero se levanta.", None),
@@ -156,11 +156,14 @@ NUMEROS = {
     "RAMPA_GIRO_PASO":    (2, "El giro arranca suave: sube esto de fuerza...", None),
     "RAMPA_GIRO_MS":      (2, "...cada esta cantidad de ms.", None),
     "MS_PRUEBA_GIRO":     (500, "Cuánto gira en esta prueba (ms). Solo de esta prueba.", None),
-    # [10/11] 8 SAQUE: los del PARTIDO CON SAQUE (con "Copiar al panel" van a partido-con-saque.ino)
+    # [10/11] 8 SAQUE: los del PARTIDO CON SAQUE  [01/12] con su ventana y su vuelta propias
     "LADO_SAQUE":          (1, "Para qué lado: -1 = IZQUIERDA, 0 = CENTRO (patea derecho), 1 = DERECHA. En el partido se sortea. Solo de esta prueba.", None),
     "GRADOS_SAQUE":        (5, "Cuántos grados se tuerce hacia la pared antes de patear. Si la pelota rebota antes del arco: subir. Si se pasa: bajar.", None),
-    "TOL_SAQUE":           (1, "A cuántos grados de lo que tenía que girar ya patea. Si patea antes de llegar: bajar.", None),
-    "VEL_ORB_SAQUE":       (5, "Fuerza de la vuelta del saque. Si se pasa de los grados: bajar. Si no llega o se planta: subir. En el partido con saque es VEL_ORB_TRASERA (80). Solo de esta prueba.", None),
+    "TOL_SAQUE_ANTES":     (1, "Patea si le faltan hasta esto para GRADOS_SAQUE (como llega desde 0, casi siempre patea apenas pasa por acá). Para que patee más cerca de GRADOS_SAQUE: bajar.", None),
+    "TOL_SAQUE_DESPUES":   (1, "...o si se pasó de GRADOS_SAQUE hasta esto.", None),
+    "VEL_IMPULSO_SAQUE":   (5, "Golpe de arranque de la vuelta del saque. Si no arranca: subir.", None),
+    "MS_IMPULSO_SAQUE":    (10, "Cuánto dura ese golpe (ms).", None),
+    "VEL_ORBITA_SAQUE":    (5, "Fuerza de la vuelta del saque, después del golpe. Si se pasa de los grados: bajar. Si no llega o se planta: subir de a 5.", None),
     "VEL_SAQUE":           (5, "Fuerza del golpe del saque (60 a 255). Más = la pelota sale más fuerte, pero puede volcar.", None),
     "MS_SAQUE":            (50, "Cuánto dura el golpe del saque (ms). Más = sale más fuerte, y llega más cerca de la línea.", None),
     "RAMPA_SAQUE_PASO":    (1, "El golpe del saque arranca subiendo de a esto. Menos = arranca más suave (vuelca menos).", None),
@@ -171,10 +174,9 @@ NUMEROS = {
     "MS_RETROCESO_SAQUE":  (50, "Cuánto dura la marcha atrás después del saque (ms).", None),
     "MS_FRENO_SAQUE":      (50, "Al llegar a los grados FRENA esto (ms) y recién ahí patea: sin el envión de la vuelta, el golpe no se desvía. 0 = no frena.", None),
 }
-# [10/11] Los que se copian al PARTIDO CON SAQUE (no al principal)
-NUMEROS_DEL_SAQUE = ("GRADOS_SAQUE", "TOL_SAQUE", "VEL_SAQUE", "MS_SAQUE", "RAMPA_SAQUE_PASO",
-                     "TRIM_SAQUE", "KP_SAQUE", "KD_SAQUE", "VEL_RETROCESO_SAQUE", "MS_RETROCESO_SAQUE",
-                     "MS_FRENO_SAQUE")
+# [01/12] "Copiar al panel": TODOS los números van al PARTIDO CON SAQUE (antes los del saque
+# iban ahí y los demás al principal). Los que son solo de esta prueba no se copian.
+DESTINO_PANEL = r"partido-con-saque\partido-con-saque.ino"
 
 AVISO_LINEA = "En estas pruebas el robot NO mira la línea blanca."
 # Lo que hay que hacer si el robot no encuentra el giroscopio: el robot lo
@@ -190,7 +192,8 @@ MOVIMIENTOS = [
     dict(n=1, nombre="PATADA", tipo="patada", boton="1   PATADA",
          titulo="1 · PATADA  (golpe + retroceso)",
          que_hace="El golpe del partido (con la rampa, el TRIM, el corrector del giroscopio y la "
-                  "rueda de atrás trabada) y después la marcha atrás. Mide si el golpe va derecho.",
+                  "rueda de atrás trabada) y después la marcha atrás (con MS_RETROCESO = 0, como el "
+                  "partido con saque, no retrocede). Mide si el golpe va derecho.",
          lugar="Dejale lugar ADELANTE (más de un metro) y ATRÁS.",
          numeros=["VEL_PATADA", "MS_PATADA", "TRIM_PATADA", "KP_PATADA", "KD_PATADA",
                   "VEL_RETROCESO", "MS_RETROCESO", "LAZO", "TRASERA_TRABADA", "SIN_ESPERA"]),
@@ -234,13 +237,16 @@ MOVIMIENTOS = [
     dict(n=8, nombre="SAQUE", tipo="saque", boton="8   SAQUE",
          titulo="8 · SAQUE  (rodear a ciegas + patear)",
          que_hace="El saque del PARTIDO CON SAQUE: rodea la pelota sin mirar la cámara (solo el "
-                  "giroscopio) hasta quedar GRADOS_SAQUE torcido para el lado de LADO_SAQUE, patea "
-                  "con los números del saque y retrocede. Mide cuántos grados giró DE VERDAD antes "
-                  "de patear y si el golpe salió derecho. Ponelo mirando al frente, como en el partido.",
+                  "giroscopio) para el lado de LADO_SAQUE, con su golpe de arranque y su vuelta, hasta "
+                  "entrar en la ventana (de GRADOS_SAQUE menos TOL_SAQUE_ANTES a GRADOS_SAQUE más "
+                  "TOL_SAQUE_DESPUES); frena, patea con los números del saque y retrocede. Mide cuántos "
+                  "grados giró DE VERDAD antes de patear y si el golpe salió derecho. Ponelo mirando al "
+                  "frente, como en el partido.",
          lugar="Dejale lugar ALREDEDOR y ADELANTE en diagonal (más de un metro).",
-         numeros=["LADO_SAQUE", "GRADOS_SAQUE", "TOL_SAQUE", "MS_FRENO_SAQUE", "VEL_ORB_SAQUE", "VEL_ORB_IMPULSO",
-                  "MS_ORB_IMPULSO", "VEL_SAQUE", "MS_SAQUE", "RAMPA_SAQUE_PASO", "TRIM_SAQUE",
-                  "KP_SAQUE", "KD_SAQUE", "VEL_RETROCESO_SAQUE", "MS_RETROCESO_SAQUE"]),
+         numeros=["LADO_SAQUE", "GRADOS_SAQUE", "TOL_SAQUE_ANTES", "TOL_SAQUE_DESPUES", "MS_FRENO_SAQUE",
+                  "VEL_IMPULSO_SAQUE", "MS_IMPULSO_SAQUE", "VEL_ORBITA_SAQUE", "VEL_SAQUE", "MS_SAQUE",
+                  "RAMPA_SAQUE_PASO", "TRIM_SAQUE", "KP_SAQUE", "KD_SAQUE", "VEL_RETROCESO_SAQUE",
+                  "MS_RETROCESO_SAQUE"]),
 ]
 MOV_POR_NUMERO = {m["n"]: m for m in MOVIMIENTOS}
 MOV_POR_NOMBRE = {m["nombre"]: m for m in MOVIMIENTOS}
@@ -749,9 +755,10 @@ def puede_mover(conectado, es_delantero, programa_ok, modo, pendiente=False):
     return True, ""
 
 
-def explicar_informe(inf):
+def explicar_informe(inf, valores=None, retrocedio=True):
     """Pasa el #R a frases en criollo: [(frase, estilo)], estilo = '',
-    'malo' o 'bueno'."""
+    'malo' o 'bueno'. [01/12] valores = los números del robot (para la ventana
+    del saque); retrocedio = False si no hubo retroceso (MS_RETROCESO = 0)."""
     mov = inf.get("mov") or ""
     tipo = tipo_de(mov)
 
@@ -767,14 +774,16 @@ def explicar_informe(inf):
         elif inf.get("nota") == "NO_LLEGA":
             frases.append(("Tenía que girar %s y en 3 s giró %s: NO LLEGÓ." % (lado(obj), lado(giro)), "malo"))
         else:
-            pasado = abs(giro) - abs(obj)
-            frases.append(("Tenía que girar %s y pateó habiendo girado %s, a los %d ms." % (
-                lado(obj), lado(giro), num("llego")),
-                "malo" if abs(pasado) > 5 else "bueno"))
-            if pasado > 5:
-                frases.append(("Se PASÓ %.1f grados: el rebote sale más cerrado." % pasado, "malo"))
-            elif pasado < -5:
-                frases.append(("Pateó %.1f grados ANTES de llegar." % -pasado, "malo"))
+            # [01/12] bien = dentro de la ventana del partido con saque (antes: +-5 de obj)
+            desde, hasta = ventana_saque(obj, valores)
+            girado = abs(giro)
+            frases.append(("Tenía que girar %s (patea entre %.0f y %.0f grados) y pateó habiendo girado %s, a los %d ms." % (
+                lado(obj), desde, hasta, lado(giro), num("llego")),
+                "bueno" if desde <= girado <= hasta else "malo"))
+            if girado > hasta:
+                frases.append(("Se PASÓ %.1f grados de la ventana: el rebote sale más cerrado." % (girado - hasta), "malo"))
+            elif girado < desde:
+                frases.append(("Pateó %.1f grados ANTES de la ventana." % (desde - girado), "malo"))
             if num("vuelta"):
                 frases.append(("Arrancó a rodear para el lado largo y se dio vuelta solo.", ""))
             gps = abs(num("gps"))
@@ -783,8 +792,11 @@ def explicar_informe(inf):
         if inf.get("nota") != "NO_LLEGA":
             frases.append(("EL GOLPE: lo más torcido %s, a los %d ms." % (lado(num("pico")), num("picoms")), ""))
             frases.append(("En los primeros 200 ms (lo que ve la pelota): %s." % lado(num("pico200")), ""))
-            frases.append(("Al terminar el golpe: %s. Después del retroceso: %s." % (
-                lado(num("fin")), lado(num("fin2"))), ""))
+            if retrocedio:
+                frases.append(("Al terminar el golpe: %s. Después del retroceso: %s." % (
+                    lado(num("fin")), lado(num("fin2"))), ""))
+            else:
+                frases.append(("Al terminar el golpe: %s. No hubo retroceso." % lado(num("fin")), ""))
             cruces = int(num("cruces"))
             frases.append(("Cruzó de un lado al otro %d %s (4 o más = zigzag)." % (
                 cruces, "vez" if cruces == 1 else "veces"), "malo" if cruces >= 4 else ""))
@@ -797,8 +809,10 @@ def explicar_informe(inf):
         if tipo == "patada":
             frases.append(("En los primeros 200 ms (lo que ve la pelota): %s." % lado(num("pico200")), ""))
         frases.append(("Al terminar %s: %s." % (que, lado(num("fin"))), ""))
-        if tipo == "patada":
+        if tipo == "patada" and retrocedio:
             frases.append(("Después del retroceso quedó: %s." % lado(num("fin2")), ""))
+        elif tipo == "patada":
+            frases.append(("No hubo retroceso (con MS_RETROCESO = 0 no retrocede, como en el partido con saque).", ""))
         cruces = int(num("cruces"))
         frases.append(("Cruzó de un lado al otro %d %s (4 o más = zigzag)." % (
             cruces, "vez" if cruces == 1 else "veces"), "malo" if cruces >= 4 else ""))
@@ -1028,21 +1042,23 @@ class Conexion:
 #  ajustar nada. Con TRIM_PATADA = 7 la patada de mentira sale derecha.
 
 VALORES_DE_MENTIRA = {
-    # Los mismos con los que arranca tablero.ino (PANEL DE CONTROL del principal, 27/10)
-    "VEL_PATADA": "150", "MS_PATADA": "500", "TRIM_PATADA": "5", "KP_PATADA": "4.0",
-    "KD_PATADA": "0.6", "VEL_RETROCESO": "110", "MS_RETROCESO": "700", "LAZO": "1",
-    "TRASERA_TRABADA": "1", "SIN_ESPERA": "0", "VEL_AVANCE": "95", "MS_PRUEBA_AVANCE": "800",
+    # Los mismos con los que arranca tablero.ino [01/12: los de partido-con-saque.ino de hoy;
+    # la autoprueba compara los tres archivos]
+    "VEL_PATADA": "190", "MS_PATADA": "450", "TRIM_PATADA": "5", "KP_PATADA": "6.0",
+    "KD_PATADA": "0.6", "VEL_RETROCESO": "110", "MS_RETROCESO": "0", "LAZO": "1",
+    "TRASERA_TRABADA": "1", "SIN_ESPERA": "1", "VEL_AVANCE": "110", "MS_PRUEBA_AVANCE": "800",
     "VEL_ESCAPE_FUERTE": "135", "MS_RETROCESO_LINEA": "210", "VEL_ORB_IMPULSO": "120",
-    "MS_ORB_IMPULSO": "300", "VEL_ORB_TRASERA": "67", "VEL_ORB_FRENTE": "30",
-    "MS_PRUEBA_ORBITA": "3000", "SENTIDO_ORBITA": "0", "VEL_GIRO_CONTINUO": "40",
+    "MS_ORB_IMPULSO": "300", "VEL_ORB_TRASERA": "77", "VEL_ORB_FRENTE": "30",
+    "MS_PRUEBA_ORBITA": "3000", "SENTIDO_ORBITA": "0", "VEL_GIRO_CONTINUO": "45",
     "RAMPA_GIRO_PASO": "10", "RAMPA_GIRO_MS": "10", "MS_PRUEBA_GIRO": "2000",
     # [10/11] 8 SAQUE: los del partido con saque
-    "LADO_SAQUE": "1", "GRADOS_SAQUE": "60.0", "TOL_SAQUE": "8.0", "VEL_ORB_SAQUE": "80",
-    "VEL_SAQUE": "255", "MS_SAQUE": "900", "RAMPA_SAQUE_PASO": "15", "TRIM_SAQUE": "10",
+    "LADO_SAQUE": "1", "GRADOS_SAQUE": "60.0", "TOL_SAQUE_ANTES": "15.0", "TOL_SAQUE_DESPUES": "5.0",
+    "VEL_IMPULSO_SAQUE": "120", "MS_IMPULSO_SAQUE": "160", "VEL_ORBITA_SAQUE": "55",
+    "VEL_SAQUE": "230", "MS_SAQUE": "550", "RAMPA_SAQUE_PASO": "15", "TRIM_SAQUE": "10",
     "KP_SAQUE": "2.5", "KD_SAQUE": "0.0", "VEL_RETROCESO_SAQUE": "155", "MS_RETROCESO_SAQUE": "300",
     "MS_FRENO_SAQUE": "200",
 }
-# (mínimo, máximo, con decimales, cómo se declara en el principal; "" = solo de la prueba)
+# (mínimo, máximo, con decimales, cómo se declara en partido-con-saque.ino; "" = solo de la prueba)
 RANGOS_DE_MENTIRA = {
     "VEL_PATADA": (60, 255, False, "const int"), "MS_PATADA": (100, 1000, False, "const int"),
     "TRIM_PATADA": (-60, 60, False, "const int"), "KP_PATADA": (0, 20, True, "const float"),
@@ -1051,7 +1067,7 @@ RANGOS_DE_MENTIRA = {
     "TRASERA_TRABADA": (0, 1, False, ""), "SIN_ESPERA": (0, 1, False, ""),
     "VEL_AVANCE": (0, 255, False, "const int"), "MS_PRUEBA_AVANCE": (100, 3000, False, ""),
     "VEL_ESCAPE_FUERTE": (0, 255, False, "const int"),
-    # hasta 300 = MS_CIEGO_LINEA del principal (nunca menos que MS_RETROCESO_LINEA)
+    # hasta 300 = MS_CIEGO_LINEA del partido (nunca menos que MS_RETROCESO_LINEA)
     "MS_RETROCESO_LINEA": (50, 300, False, "const unsigned long"),
     "VEL_ORB_IMPULSO": (0, 255, False, "const int"), "MS_ORB_IMPULSO": (0, 2000, False, "const int"),
     "VEL_ORB_TRASERA": (0, 255, False, "const int"), "VEL_ORB_FRENTE": (0, 69, False, "const int"),
@@ -1061,7 +1077,9 @@ RANGOS_DE_MENTIRA = {
     "RAMPA_GIRO_MS": (1, 200, False, "const unsigned long"), "MS_PRUEBA_GIRO": (300, 3000, False, ""),
     # [10/11] 8 SAQUE
     "LADO_SAQUE": (-1, 1, False, ""), "GRADOS_SAQUE": (0, 120, True, "const float"),
-    "TOL_SAQUE": (1, 30, True, "const float"), "VEL_ORB_SAQUE": (0, 255, False, ""),
+    "TOL_SAQUE_ANTES": (0, 60, True, "const float"), "TOL_SAQUE_DESPUES": (0, 60, True, "const float"),
+    "VEL_IMPULSO_SAQUE": (0, 255, False, "const int"), "MS_IMPULSO_SAQUE": (0, 2000, False, "const int"),
+    "VEL_ORBITA_SAQUE": (0, 255, False, "const int"),
     "VEL_SAQUE": (60, 255, False, "const int"), "MS_SAQUE": (100, 1500, False, "const int"),
     "RAMPA_SAQUE_PASO": (1, 255, False, "const int"), "TRIM_SAQUE": (-60, 60, False, "const int"),
     "KP_SAQUE": (0, 20, True, "const float"), "KD_SAQUE": (0, 5, True, "const float"),
@@ -1075,6 +1093,18 @@ def _valor_de(valores, nombre):
         return float(valores.get(nombre, "0"))
     except ValueError:
         return 0.0
+
+
+def ventana_saque(obj, valores=None):
+    """[01/12] Entre cuántos grados (sin signo) patea el saque, como partido-con-saque:
+    de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES.
+    obj = los grados que tenía que girar (el obj del #R). Sin los números del
+    robot: 5 grados para cada lado. -> (desde, hasta)"""
+    antes = despues = 5.0
+    if valores and "TOL_SAQUE_ANTES" in valores and "TOL_SAQUE_DESPUES" in valores:
+        antes = _valor_de(valores, "TOL_SAQUE_ANTES")
+        despues = _valor_de(valores, "TOL_SAQUE_DESPUES")
+    return max(0.0, abs(obj) - antes), abs(obj) + despues
 
 
 def duracion_de_mentira(n, valores):
@@ -1147,13 +1177,18 @@ def _consejos_de_mentira(n, inf, nota, valores):
             c.append("Gira bien, a %.0f grados por segundo." % inf["gps"])
     elif n == 8:
         if nota == "NO_LLEGA":
-            c.append("No llego a los %.0f grados: subir VEL_ORB_SAQUE (esta en %s)." % (abs(inf["obj"]), V("VEL_ORB_SAQUE")))
+            c.append("No llego a los %.0f grados: subir VEL_ORBITA_SAQUE (esta en %s)." % (abs(inf["obj"]), V("VEL_ORBITA_SAQUE")))
         else:
-            pasado = abs(inf["giro"]) - abs(inf["obj"])
-            if abs(inf["obj"]) >= 0.5 and pasado > 5:
-                c.append("Se paso %.1f grados: bajar VEL_ORB_SAQUE (esta en %s)." % (pasado, V("VEL_ORB_SAQUE")))
+            desde, hasta = ventana_saque(inf["obj"], valores)       # [01/12] la ventana del partido
+            girado = abs(inf["giro"])
+            if abs(inf["obj"]) >= 0.5 and girado > hasta:
+                c.append("Se paso %.1f grados de la ventana: bajar VEL_ORBITA_SAQUE (esta en %s)." % (
+                    girado - hasta, V("VEL_ORBITA_SAQUE")))
+            elif abs(inf["obj"]) >= 0.5 and girado < desde:
+                c.append("Pateo %.1f grados antes de la ventana. Avisar." % (desde - girado))
             elif abs(inf["obj"]) >= 0.5:
-                c.append("Llego bien a los grados del saque (en %d ms)." % inf["llego"])
+                c.append("Pateo dentro de la ventana del saque (de %.0f a %.0f grados, en %d ms)." % (
+                    desde, hasta, inf["llego"]))
             if inf["pico"] <= -4:
                 c.append("El golpe se fue a la DERECHA: subir TRIM_SAQUE (esta en %s)." % V("TRIM_SAQUE"))
             elif inf["pico"] >= 4:
@@ -1161,7 +1196,7 @@ def _consejos_de_mentira(n, inf, nota, valores):
             elif nota == "PROLIJO":
                 c.append("El golpe del saque salio derecho. Repetirlo con los dos lados: si da parecido, Copiar al panel.")
     if inf["hueco"] > 50:
-        c.append("El programa se clavo %d ms: probar SIN_ESPERA = 1." % inf["hueco"])
+        c.append("El programa se clavo %d ms: es el chequeo viejo (SIN_ESPERA = 0). Volver SIN_ESPERA a 1, como el partido." % inf["hueco"])
     return c
 
 
@@ -1178,9 +1213,11 @@ def demo_resultado(n, valores, rng, cortado_ms=None):
     if n == 1:
         golpe = V("MS_PATADA")
         sesgo = (V("TRIM_PATADA") - 7) * 1.8                 # con TRIM 7 va derecho (de mentira)
+        # [01/12] KP de referencia 6.0 (el del partido; era 4.0): con los números de
+        # hoy sale igual que antes con los de entonces.
         if V("LAZO") >= 1:
-            sesgo /= (1 + V("KP_PATADA") / 3.0)
-        osc = max(0.4, 0.8 + max(0.0, V("KP_PATADA") - 4) * 1.6 - V("KD_PATADA") * 0.8)
+            sesgo /= (1 + V("KP_PATADA") / 4.5)
+        osc = max(0.4, 0.8 + max(0.0, V("KP_PATADA") - 6) * 1.6 - V("KD_PATADA") * 0.8)
         for t in pasos:
             fase = "g" if t <= golpe else "r"
             g = sesgo * (1 - math.exp(-t / 150.0)) + osc * 2.5 * math.sin(t / 40.0) * math.exp(-t / 350.0)
@@ -1212,19 +1249,25 @@ def demo_resultado(n, valores, rng, cortado_ms=None):
     elif n == 8:
         # [10/11] SAQUE: rodea hasta el objetivo (se pasa mas cuanto mas rapido
         # rodea), patea (se tuerce segun TRIM_SAQUE: con 10 va derecho) y retrocede.
+        # [01/12] Como el partido con saque: arranca con VEL_IMPULSO_SAQUE x
+        # MS_IMPULSO_SAQUE, sigue con VEL_ORBITA_SAQUE, y patea apenas entra en la
+        # ventana (le faltan TOL_SAQUE_ANTES grados o menos).
         lado_s = V("LADO_SAQUE")
         objetivo = -lado_s * V("GRADOS_SAQUE")              # NEGATIVO = derecha, como el robot
-        vel_orb = max(0.0, (V("VEL_ORB_SAQUE") - 45) * 4.0)  # grados por segundo
-        pasa = (V("VEL_ORB_SAQUE") - 70) * 0.6                # cuanto se pasa (de mentira)
-        arranque = V("MS_ORB_IMPULSO")
+        vel_orb = max(0.0, (V("VEL_ORBITA_SAQUE") - 45) * 4.0)  # grados por segundo
+        pasa = (V("VEL_ORBITA_SAQUE") - 70) * 0.6                # cuanto se pasa (de mentira)
+        arranque = V("MS_IMPULSO_SAQUE")
         acumulado, t = 0.0, 0
         llego = 0
         if abs(objetivo) >= 0.5:
             signo = -1 if objetivo < 0 else 1
-            meta = abs(objetivo) - V("TOL_SAQUE") + max(0.0, pasa) + V("TOL_SAQUE") * 0.6
+            meta = ventana_saque(objetivo, valores)[0] + max(0.0, pasa)
             while t < 3000:
                 t += 10
-                vel = 140.0 if t <= arranque else vel_orb
+                if t <= arranque:
+                    vel = 140.0 if V("VEL_IMPULSO_SAQUE") >= 90 else 5.0
+                else:
+                    vel = vel_orb
                 acumulado += signo * vel * 0.01
                 puntos.append((t, acumulado + rng.uniform(-0.05, 0.05), "o"))
                 if abs(acumulado) >= meta:
@@ -1294,6 +1337,8 @@ def demo_resultado(n, valores, rng, cortado_ms=None):
             inf["duro"] = 0
         if retro_p:
             inf["fin2"] = round(retro_p[-1][1] - al_patear, 1)
+        elif golpe_p:
+            inf["fin2"] = inf["fin"]          # [01/12] sin retroceso: como el robot, fin2 = fin
         nota = "NO_LLEGA" if (abs(inf["obj"]) >= 0.5 and not golpe_p) else \
             nota_derecho(inf["pico"], inf["cruces"], inf["fin"])
     elif mov["tipo"] in ("patada", "derecho"):
@@ -1308,6 +1353,8 @@ def demo_resultado(n, valores, rng, cortado_ms=None):
         retroceso = [p for p in puntos if p[2] == "r"]
         if retroceso:
             inf["fin2"] = round(retroceso[-1][1], 1)
+        elif n == 1:
+            inf["fin2"] = inf["fin"]          # [01/12] sin retroceso: como el robot, fin2 = fin
         nota = nota_derecho(inf["pico"], inf["cruces"], inf["fin"])
     else:
         total = abs(puntos[-1][1]) if puntos else 0.0
@@ -1399,7 +1446,7 @@ class RobotDeMentira:
         else:
             p = "%d,%d,%d" % (self._pelota[0], self._pelota[1], max(0, t - self._t_pelota))
         am = "%d,%d,%d" % (160, -25 + rng.randint(-1, 1), rng.randint(0, 60))
-        return ("#S t=%d l=%d,%d,%d u=424,434,440 r=%.1f g=5 p=%s am=%s az=0,0,-1 q=%d e=ESPERA"
+        return ("#S t=%d l=%d,%d,%d u=436,375,491 r=%.1f g=5 p=%s am=%s az=0,0,-1 q=%d e=ESPERA"
                 % (t, l[0], l[1], l[2], rumbo, p, am, 18 + rng.randint(-2, 2)))
 
     def linea_V(self):
@@ -1426,19 +1473,19 @@ class RobotDeMentira:
             self._decir(self.linea_V())
             self._decir("------------------- TABLERO DEL DELANTERO (de mentira) -------------------")
             self._decir("!1 a !8 = un movimiento   x = parar   =NOMBRE valor = cambiar un numero")
-            self._decir("v = copiar al principal   0 = volver a los del principal   h = saludo")
+            self._decir("v = copiar al partido con saque   0 = volver a los del partido con saque   h = saludo")
         elif c == "x":
             self._decir("PARADO (frena 0,4 s y suelta las ruedas)")
         elif c == "v":
+            # [01/12] todos van al partido con saque; los de la prueba ("") no se copian
             for nombre, valor in self.valores.items():
                 declarado = RANGOS_DE_MENTIRA[nombre][3]
                 if declarado and valor != VALORES_DE_MENTIRA[nombre]:
-                    donde = "   // en partido-con-saque" if nombre in NUMEROS_DEL_SAQUE else ""
-                    self._decir("#PANEL %s %s = %s;%s" % (declarado, nombre, valor, donde))
+                    self._decir("#PANEL %s %s = %s;" % (declarado, nombre, valor))
             self._decir("#FINPANEL")
         elif c == "0":
             self.valores = dict(VALORES_DE_MENTIRA)
-            self._decir("Volvieron los numeros del PANEL DE CONTROL del principal (27/10).")
+            self._decir("Volvieron los numeros del partido con saque (01/12).")
             self._decir(self.linea_V())
         else:
             self._decir("#ERROR no entiendo '%s'. ? = ayuda" % c)
@@ -1524,7 +1571,7 @@ GRIS = "#757575"
 AZUL = "#1565c0"
 COLOR_FASE = {"g": "#e65100", "r": "#1565c0", "m": "#6a1b9a", "o": "#2e7d32", "f": "#9e9e9e"}   # "o" y "f": [10/11] el saque
 # Para rodear o soltar la pelota el robot NO usa la distancia: usa X, lo
-# que está para ADELANTE (XP_ORBITA = 32 y XP_SUELTA = 55 en el principal).
+# que está para ADELANTE (XP_ORBITA = 32 y XP_SUELTA = 55 en el partido con saque).
 # Por eso son RAYAS de lado a lado y no círculos: una pelota a 40 cm y 45
 # grados tiene X = 28, y el robot ya la está rodeando.
 RAYAS_X = (                     # (X en cm, qué es, color)
@@ -1539,15 +1586,14 @@ PANEL_COPIADO = "Ya está copiado (y abajo se ve)."
 PANEL_NO_COPIADO = "No pude copiarlo solo: seleccionalo abajo y Ctrl+C."
 INSTRUCCIONES_PANEL = (
     "NO lo pegues todo junto: quedaría repetido y no compila. Para cada línea: buscá el "
-    "nombre con Ctrl+F en el PANEL DE CONTROL y cambiá SOLO el número por el de acá.\n"
-    "1. Abrí funciona\\delantero\\delantero.ino y buscá el PANEL DE CONTROL (arriba de todo).\n"
+    "nombre con Ctrl+F y cambiá SOLO el número por el de acá.\n"
+    "1. Abrí " + DESTINO_PANEL + " (el PARTIDO CON SAQUE, el programa con el que juegan). "
+    "TODAS las líneas van ahí [01/12].\n"
     "2. Buscá cada nombre (Ctrl+F) y cambiá SOLO el número de esa línea (el comentario queda).\n"
     "3. UN CAMBIO POR VEZ, y anotalo en la bitácora: qué, de cuánto a cuánto y qué se vio.\n"
     "4. CERRÁ EL TABLERO (la ventana grande, no solo este cartel): si queda abierto, el "
-    "cargador no puede hablar con el robot. Recién ahí cargá el de partido con "
-    "CARGAR-ROBOT.bat y leé el cartel del robot.\n"
-    "SAQUE: las líneas que dicen 'en partido-con-saque' NO van en el principal: van en "
-    "partido-con-saque\\partido-con-saque.ino, y se carga con PARTIDO-CON-SAQUE.bat.\n"
+    "cargador no puede hablar con el robot. Recién ahí cargá el partido con saque con "
+    "PARTIDO-CON-SAQUE.bat y leé el cartel del robot.\n"
     "(Si el robot dejó algún aviso más, está en la pestaña CONSOLA.)"
 )
 
@@ -1801,9 +1847,9 @@ class Ventana:
         self.btn_copiar = ttk.Button(izq, text="Copiar al panel", command=self._copiar_panel)
         self.btn_copiar.pack(fill="x", pady=2)
         self._etiqueta(izq, font=F_CHICO, fg="#616161",
-                       text="Qué números cambiar en el PANEL\nDE CONTROL del programa de partido."
+                       text="Qué números cambiar en el\nPARTIDO CON SAQUE."
                        ).pack(fill="x")
-        self.btn_partido = ttk.Button(izq, text="Volver a los números\ndel partido",
+        self.btn_partido = ttk.Button(izq, text="Volver a los números\ndel partido con saque",
                                       command=self._volver_partido)
         self.btn_partido.pack(fill="x", pady=(8, 2))
 
@@ -1883,7 +1929,7 @@ class Ventana:
         self._etiqueta(
             t, font=F_CHICO, fg="#616161", wraplength=1200,
             text="Comandos:  ?  ayuda    h  saludo   =NOMBRE valor  cambia un número    !1 a !8  "
-                 "un movimiento    x  parar    v  panel    0  números del partido.    "
+                 "un movimiento    x  parar    v  panel    0  números del partido con saque.    "
                  "OJO: cualquier cosa que mandes mientras se mueve lo FRENA.    "
                  "Si el robot NO tiene el programa del tablero, solo se puede mandar ? y h."
         ).pack(side="bottom", fill="x", padx=6)
@@ -2142,6 +2188,9 @@ class Ventana:
         if hola[0] != PROGRAMA:
             return ("⚠  " + NO_OBEDECE_PARAR + "  (Tiene otro programa: %s. "
                     "El del tablero se carga con TABLERO.bat.)" % hola[0]), ROJO
+        if len(hola) > 1 and hola[1] != FECHA_CONTRATO:   # [01/12, revision] tablero viejo: prueba la logica vieja
+            return ("⚠  El robot tiene un tablero VIEJO (%s). Cerrá esta ventana y abrí TABLERO.bat "
+                    "contestando S, para cargar el de hoy (%s)." % (hola[1], FECHA_CONTRATO)), NARANJA
         return "Programa del tablero cargado  (%s %s)" % hola, VERDE
 
     def _texto_sin_datos(self):
@@ -2529,26 +2578,26 @@ class Ventana:
             self._aviso(motivo, NARANJA)
             return
         if not messagebox.askyesno(
-                "Volver a los números del partido",
-                "¿Volver TODOS los números a los del programa de partido?\n"
+                "Volver a los números del partido con saque",
+                "¿Volver TODOS los números a los del partido con saque?\n"
                 "Se pierde lo que cambiaron acá (si sirvió, primero 'Copiar al panel').",
                 parent=self.raiz):
             return
         if self._mandar("0"):
-            self._aviso("Pedí volver a los números del partido.", GRIS)
+            self._aviso("Pedí volver a los números del partido con saque.", GRIS)
 
     def _mostrar_panel(self, lineas):
         texto = "\n".join(lineas)
         if lineas:
             copiado = self._copiar_texto(texto + "\n")
             mensaje = (PANEL_COPIADO if copiado else PANEL_NO_COPIADO) + " " + INSTRUCCIONES_PANEL
-            self._aviso("Copié %d línea%s para el PANEL DE CONTROL." % (len(lineas), "" if len(lineas) == 1 else "s"), VERDE)
+            self._aviso("Copié %d línea%s para el partido con saque." % (len(lineas), "" if len(lineas) == 1 else "s"), VERDE)
         else:
-            mensaje = ("No hay nada para copiar: los números que existen en el programa de partido "
+            mensaje = ("No hay nada para copiar: los números que existen en el partido con saque "
                        "están todos igual que allá. (Los que son solo de esta prueba no se copian.)")
             self._aviso("Nada para copiar al panel.", GRIS)
         v = tk.Toplevel(self.raiz)
-        v.title("Para pegar en el PANEL DE CONTROL")
+        v.title("Para pegar en el PARTIDO CON SAQUE")
         v.configure(bg=FONDO)
         v.transient(self.raiz)
         self._etiqueta(v, text=mensaje, font=F_MEDIO, wraplength=840).pack(fill="x", padx=14, pady=(12, 6))
@@ -2616,7 +2665,15 @@ class Ventana:
             t.insert("end", "Se frenó antes de terminar: %s\n" % e.freno, "malo")
         if inf is not None:
             t.insert("end", "Lo que midió:\n", "titulo")
-            for frase, estilo in explicar_informe(inf):
+            # [01/12, revision] retrocede si su número es mayor que 0 (MS_RETROCESO, o
+            # MS_RETROCESO_SAQUE en el saque). Antes se deducía de las #M y, si lo frenaban
+            # en el golpe, decía "no hubo retroceso" por MS_RETROCESO = 0 sin que fuera eso.
+            clave_ret = "MS_RETROCESO_SAQUE" if tipo_de(inf.get("mov") or "") == "saque" else "MS_RETROCESO"
+            try:
+                retrocedio = float(e.valores.get(clave_ret, "1")) > 0
+            except (TypeError, ValueError):
+                retrocedio = True
+            for frase, estilo in explicar_informe(inf, e.valores, retrocedio):
                 t.insert("end", "•  " + frase + "\n", estilo)
         if e.consejos:
             t.insert("end", "\nQué tocar:\n", "titulo")
@@ -2652,8 +2709,11 @@ class Ventana:
         tipo = tipo_de(self.estado.mov_nombre or (self.estado.informe or {}).get("mov"))
         obj = (self.estado.informe or {}).get("obj") if tipo == "saque" else None
         if tipo == "saque" and obj:
-            # [10/11] la franja de llegada: los grados del saque, +-5
-            c.create_rectangle(izq, Y(obj + 5), izq + ancho, Y(obj - 5), fill="#e8f5e9", outline="")
+            # [10/11] la franja de llegada. [01/12] Es la ventana del partido con saque:
+            # de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES, de su lado
+            desde, hasta = ventana_saque(obj, self.estado.valores)
+            s = 1 if obj > 0 else -1
+            c.create_rectangle(izq, Y(s * hasta), izq + ancho, Y(s * desde), fill="#e8f5e9", outline="")
         elif tipo not in ("giro", "saque"):
             # la franja "prolija": hasta 4 grados para cada lado
             c.create_rectangle(izq, Y(4), izq + ancho, Y(-4), fill="#e8f5e9", outline="")
@@ -3142,18 +3202,35 @@ def _autoprueba_robot_de_mentira(verificar):
                                                random.Random(1)) if x.startswith("#R")][0])
     verificar(r["nota"] == "NO_ARRANCA", "mentira: giro sin fuerza")
     # [10/11] el SAQUE de mentira: con los numeros del partido llega y patea derecho
+    # [01/12] y patea DENTRO de la ventana (GRADOS_SAQUE - TOL_SAQUE_ANTES a + TOL_SAQUE_DESPUES)
     renglones = demo_resultado(8, dict(VALORES_DE_MENTIRA), random.Random(8))
     r = interpretar([x for x in renglones if x.startswith("#R")][0])
-    verificar(r["mov"] == "SAQUE" and r["obj"] == -60 and r["giro"] < -50 and r["llego"] > 0,
-              "mentira: saque a la derecha %r" % r)
+    desde, hasta = ventana_saque(r["obj"], VALORES_DE_MENTIRA)
+    verificar((desde, hasta) == (45.0, 65.0), "ventana del saque con los números del partido %r" % ((desde, hasta),))
+    verificar(r["mov"] == "SAQUE" and r["obj"] == -60 and desde <= -r["giro"] <= hasta and r["llego"] > 0,
+              "mentira: saque a la derecha, dentro de la ventana %r" % r)
     verificar(r["nota"] in ("PROLIJO", "CASI") and any(x.startswith("#M") and x.endswith(" o") for x in renglones),
               "mentira: saque con fase o %r" % r)
     verificar(any(x.startswith("#M") and x.endswith(" f") for x in renglones), "mentira: el saque frena antes de patear")
+    frases = explicar_informe(r, VALORES_DE_MENTIRA)
+    verificar(frases[0][1] == "bueno" and "entre 45 y 65" in frases[0][0], "explicar el saque en la ventana %r" % (frases[0],))
+    verificar(any("dentro de la ventana" in x for x in renglones), "mentira: consejo del saque en la ventana")
+    pasado = interpretar(R_BUENA.replace("n=1 mov=PATADA", "n=8 mov=SAQUE") + " obj=-60.0 llego=900 vuelta=0")
+    pasado["giro"] = -70.0
+    frases = explicar_informe(pasado, VALORES_DE_MENTIRA)
+    verificar(frases[0][1] == "malo" and any("Se PASÓ 5.0" in f for f, _ in frases), "explicar el saque que se pasa %r" % frases[:2])
+    frases = explicar_informe(dict(pasado, giro=-40.0), VALORES_DE_MENTIRA)
+    verificar(any("ANTES de la ventana" in f for f, _ in frases), "explicar el saque que patea antes %r" % frases[:2])
     sin_freno = demo_resultado(8, dict(VALORES_DE_MENTIRA, MS_FRENO_SAQUE="0"), random.Random(8))
     verificar(not any(x.startswith("#M") and x.endswith(" f") for x in sin_freno), "mentira: MS_FRENO_SAQUE 0 no frena")
-    r = interpretar([x for x in demo_resultado(8, dict(VALORES_DE_MENTIRA, VEL_ORB_SAQUE="40"),
+    r = interpretar([x for x in demo_resultado(8, dict(VALORES_DE_MENTIRA, VEL_ORBITA_SAQUE="40"),
                                                random.Random(8)) if x.startswith("#R")][0])
     verificar(r["nota"] == "NO_LLEGA", "mentira: saque sin fuerza no llega %r" % r)
+    # [01/12] el saque sin retroceso (MS_RETROCESO_SAQUE = 0): sin #M 'r' y fin2 = fin
+    renglones = demo_resultado(8, dict(VALORES_DE_MENTIRA, MS_RETROCESO_SAQUE="0"), random.Random(8))
+    r = interpretar([x for x in renglones if x.startswith("#R")][0])
+    verificar(not any(x.startswith("#M") and x.endswith(" r") for x in renglones) and r["fin2"] == r["fin"],
+              "mentira: saque sin retroceso %r" % r)
     r = interpretar([x for x in demo_resultado(8, dict(VALORES_DE_MENTIRA, LADO_SAQUE="0"),
                                                random.Random(8)) if x.startswith("#R")][0])
     verificar(r["obj"] == 0 and r["llego"] == 0 and r["duro"] > 0, "mentira: saque al centro %r" % r)
@@ -3172,6 +3249,18 @@ def _autoprueba_robot_de_mentira(verificar):
     # en la patada, duro = lo que duró el GOLPE (MS_PATADA), no golpe + retroceso
     r = interpretar([x for x in demo_resultado(1, VALORES_DE_MENTIRA, random.Random(1)) if x.startswith("#R")][0])
     verificar(r["duro"] == int(VALORES_DE_MENTIRA["MS_PATADA"]), "mentira: duro de la patada %r" % r["duro"])
+    # [01/12] MS_RETROCESO = 0 (el del partido con saque): la patada NO retrocede, y fin2 = fin
+    verificar(VALORES_DE_MENTIRA["MS_RETROCESO"] == "0", "la patada del partido no retrocede")
+    renglones = demo_resultado(1, VALORES_DE_MENTIRA, random.Random(1))
+    r = interpretar([x for x in renglones if x.startswith("#R")][0])
+    verificar(not any(x.startswith("#M") and x.endswith(" r") for x in renglones) and r["fin2"] == r["fin"],
+              "mentira: patada sin retroceso %r" % r)
+    todo = " ".join(f for f, _ in explicar_informe(r, VALORES_DE_MENTIRA, retrocedio=False))
+    verificar("No hubo retroceso" in todo and "Después del retroceso" not in todo, "explicar la patada sin retroceso")
+    renglones = demo_resultado(1, dict(VALORES_DE_MENTIRA, MS_RETROCESO="400"), random.Random(1))
+    r = interpretar([x for x in renglones if x.startswith("#R")][0])
+    verificar(sum(1 for x in renglones if x.startswith("#M") and x.endswith(" r")) == 40
+              and r["duro"] == int(VALORES_DE_MENTIRA["MS_PATADA"]), "mentira: patada con retroceso de 400 ms %r" % r)
 
     # Las órdenes, sin hilos.
     cola = queue.Queue()
@@ -3196,6 +3285,17 @@ def _autoprueba_robot_de_mentira(verificar):
     salida = dijo("v")
     verificar(salida == ["#PANEL const int TRIM_PATADA = 7;", "#PANEL const float KP_PATADA = 4.5;", "#FINPANEL"],
               "mentira: v %r" % salida)
+    # [01/12] los del saque van igual (al partido con saque), y los de la prueba no
+    dijo("=VEL_ORBITA_SAQUE 60")
+    dijo("=TOL_SAQUE_ANTES 10")
+    dijo("=LADO_SAQUE -1")
+    dijo("=SIN_ESPERA 0")
+    salida = dijo("v")
+    verificar(salida == ["#PANEL const int TRIM_PATADA = 7;", "#PANEL const float KP_PATADA = 4.5;",
+                         "#PANEL const float TOL_SAQUE_ANTES = 10.0;", "#PANEL const int VEL_ORBITA_SAQUE = 60;",
+                         "#FINPANEL"], "mentira: v con el saque %r" % salida)
+    for orden in ("=TOL_SAQUE 8", "=VEL_ORB_SAQUE 80", "=TOL_SAQUE_ANTES 61", "=MS_IMPULSO_SAQUE 2001"):
+        verificar(interpretar(dijo(orden)[0])["tipo"] == "ERROR", "mentira: %r tendría que dar #ERROR" % orden)
     salida = dijo("0")
     verificar(interpretar(salida[-1])["valores"] == VALORES_DE_MENTIRA, "mentira: 0")
     verificar(dijo("v") == ["#FINPANEL"], "mentira: v sin cambios")
@@ -3322,7 +3422,16 @@ def _autoprueba_ventana(verificar):
             v._dibujar_grafico()
         v._elegir(7)
         v._paso("VEL_GIRO_CONTINUO", -1)
-        verificar(cable.mandados[-1] == "=VEL_GIRO_CONTINUO 35", "ventana: [-] del giro")
+        esperado = "=VEL_GIRO_CONTINUO %d" % (int(VALORES_DE_MENTIRA["VEL_GIRO_CONTINUO"]) - NUMEROS["VEL_GIRO_CONTINUO"][0])
+        verificar(cable.mandados[-1] == esperado, "ventana: [-] del giro %r" % cable.mandados[-1])
+        # [01/12] el saque: sus números nuevos tienen fila y [+]
+        v._elegir(8)
+        verificar({"TOL_SAQUE_ANTES", "TOL_SAQUE_DESPUES", "VEL_IMPULSO_SAQUE", "MS_IMPULSO_SAQUE",
+                   "VEL_ORBITA_SAQUE"} <= set(v.filas), "ventana: filas del saque %r" % sorted(v.filas))
+        v._paso("VEL_ORBITA_SAQUE", +1)
+        verificar(cable.mandados[-1] == "=VEL_ORBITA_SAQUE 60", "ventana: [+] de la vuelta del saque %r" % cable.mandados[-1])
+        v._paso("TOL_SAQUE_ANTES", -1)
+        verificar(cable.mandados[-1] == "=TOL_SAQUE_ANTES 14.0", "ventana: [-] de la ventana del saque %r" % cable.mandados[-1])
         v._copiar_panel()
         verificar(cable.mandados[-1] == "v", "ventana: Copiar al panel manda v")
         llegan("--- PARA COPIAR ---", "#PANEL const int TRIM_PATADA = 6;", "#FINPANEL")
@@ -3530,6 +3639,81 @@ def _autoprueba_cable(verificar):
         g.update(guardados)
 
 
+ARCHIVO_INO = os.path.join(CARPETA, "tablero.ino")
+ARCHIVO_PARTIDO = os.path.normpath(os.path.join(CARPETA, "..", "..", "partido-con-saque", "partido-con-saque.ino"))
+# [01/12] Los fijos de tablero.ino que tienen que valer lo mismo que en el partido con saque
+FIJOS_DEL_PARTIDO = ("RAMPA_PATADA_PASO", "RAMPA_PATADA_MS", "RESTA_MAX", "MS_DERIVADA_PATADA",
+                     "MS_CHEQUEO_GIRO", "MS_FUSION_MAX", "MS_CIEGO_LINEA", "GIRO_SIN_BRUJULA",
+                     "GIRO_INVERTIDO", "ORBITA_INVERTIDA", "XP_MAX", "XARCO_MAX",
+                     "FILTRO_BRILLO_PELOTA", "BRILLO_ANG", "BRILLO_FACTOR")
+
+
+def _declaracion(codigo, nombre):
+    """'const int VEL_SAQUE = 230;' -> ('const int', '230'). Si no está: None."""
+    m = re.search(r"^[ \t]*((?:const[ \t]+)?(?:int|float|bool|unsigned[ \t]+long))[ \t]+"
+                  + nombre + r"[ \t]*=[ \t]*([^;]+);", codigo, re.M)
+    return (re.sub(r"\s+", " ", m.group(1)), m.group(2).strip()) if m else None
+
+
+def _mismo_valor(a, b):
+    try:
+        return abs(float(a) - float(b)) < 1e-6
+    except ValueError:
+        return a.strip() == b.strip()
+
+
+def _autoprueba_archivos(verificar):
+    """[01/12] Los números de la ventana, los de tablero.ino y los de
+    partido-con-saque.ino (el programa con el que juegan) son los MISMOS. Si
+    alguien cambia el partido con saque y no el tablero, esto falla."""
+    with open(ARCHIVO_INO, encoding="utf-8") as f:
+        ino = f.read()
+    verificar(os.path.exists(ARCHIVO_PARTIDO), "no encuentro %s" % ARCHIVO_PARTIDO)
+    with open(ARCHIVO_PARTIDO, encoding="utf-8") as f:
+        partido = f.read()
+    # el saludo
+    m = re.search(r'SALUDO = "#HOLA (\S+) (\S+)"', ino)
+    verificar(m is not None and m.groups() == (PROGRAMA, FECHA_CONTRATO), "saludo de tablero.ino %r" % (m and m.groups(),))
+    # la tabla de los números de tablero.ino = la de la ventana
+    filas = re.findall(r'\{\s*"([A-Z0-9_]+)",\s*\'([ifub])\',\s*&(\w+),\s*([^,]+),\s*([^,]+),\s*"([^"]*)"', ino)
+    verificar(len(filas) == len(VALORES_DE_MENTIRA) and {f[0] for f in filas} == set(VALORES_DE_MENTIRA),
+              "la tabla de tablero.ino tiene los mismos nombres que la ventana %r" % sorted({f[0] for f in filas} ^ set(VALORES_DE_MENTIRA)))
+    simbolos = {"MS_CIEGO_LINEA": 300}
+    for nombre, tipo, variable, minimo, maximo, declarado in filas:
+        r_min, r_max, decimales, r_decl = RANGOS_DE_MENTIRA[nombre]
+        minimo, maximo = (simbolos.get(x.strip()) or float(x) for x in (minimo, maximo))
+        verificar(variable == nombre and (tipo == "f") == decimales and declarado == r_decl
+                  and (minimo, maximo) == (r_min, r_max), "tablero.ino: la fila de %s no es como la de la ventana" % nombre)
+        # el valor con el que arranca tablero.ino = el de la ventana (SENTIDO_ORBITA = !ORBITA_INVERTIDA)
+        d = _declaracion(ino, nombre)
+        verificar(d is not None, "tablero.ino: no encuentro %s" % nombre)
+        if nombre == "SENTIDO_ORBITA":
+            verificar(d[1] == "!ORBITA_INVERTIDA" and _declaracion(ino, "ORBITA_INVERTIDA")[1] == "true"
+                      and VALORES_DE_MENTIRA[nombre] == "0", "tablero.ino: SENTIDO_ORBITA")
+        else:
+            verificar(_mismo_valor(d[1], VALORES_DE_MENTIRA[nombre]),
+                      "tablero.ino: %s = %s y la ventana dice %s" % (nombre, d[1], VALORES_DE_MENTIRA[nombre]))
+        # y el del partido con saque: mismo valor y misma declaración (lo que pega "Copiar al panel")
+        p = _declaracion(partido, nombre)
+        if declarado:
+            verificar(p is not None and p[0] == declarado,
+                      "partido-con-saque.ino: %s tendría que ser '%s' y es %r" % (nombre, declarado, p))
+            verificar(_mismo_valor(p[1], VALORES_DE_MENTIRA[nombre]),
+                      "partido-con-saque.ino: %s = %s y el tablero arranca con %s" % (nombre, p[1], VALORES_DE_MENTIRA[nombre]))
+        else:
+            verificar(p is None, "%s es 'solo de esta prueba' pero existe en partido-con-saque.ino" % nombre)
+    # los fijos
+    for nombre in FIJOS_DEL_PARTIDO:
+        a, b = _declaracion(ino, nombre), _declaracion(partido, nombre)
+        verificar(a is not None and b is not None and _mismo_valor(a[1], b[1]),
+                  "fijo %s: tablero %r, partido con saque %r" % (nombre, a, b))
+    # los umbrales de la línea (solo se muestran) y los del robot de mentira
+    umbrales = [re.search(r"UMBRAL_LINEA\[3\]\s*=\s*\{([^}]*)\}", x).group(1).replace(" ", "") for x in (ino, partido)]
+    verificar(umbrales[0] == umbrales[1], "UMBRAL_LINEA: tablero %s, partido con saque %s" % tuple(umbrales))
+    verificar(interpretar(RobotDeMentira(queue.Queue()).linea_S())["u"] == [int(u) for u in umbrales[0].split(",")],
+              "los umbrales del robot de mentira")
+
+
 def autoprueba():
     try:
         sys.stdout.reconfigure(errors="replace")
@@ -3545,6 +3729,7 @@ def autoprueba():
 
     partes = (("el traductor", _autoprueba_traductor), ("la memoria", _autoprueba_memoria),
               ("las cuentas", _autoprueba_cuentas), ("el robot de mentira", _autoprueba_robot_de_mentira),
+              ("los números = partido con saque", _autoprueba_archivos),
               ("el cable (con un USB de mentira)", _autoprueba_cable),
               ("la ventana (con un tkinter de mentira)", _autoprueba_ventana))
     for nombre, prueba in partes:

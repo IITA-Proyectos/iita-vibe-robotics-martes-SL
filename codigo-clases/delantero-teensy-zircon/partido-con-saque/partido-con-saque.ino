@@ -58,8 +58,8 @@ const bool SAQUE_AL_AZAR               = true;             // [09/11] cada vez q
 const int  PROB_SAQUE_CENTRO           = 20;               // [09/11] % de las veces que patea DERECHO al arco (sin torcerse)
 const int  PROB_SAQUE_IZQUIERDA        = 40;               // [09/11] % de las veces a la IZQUIERDA. A la DERECHA va el resto: 100 - 20 - 40 = 40
 const bool SAQUE_A_LA_DERECHA          = true;             // solo con SAQUE_AL_AZAR = false: hacia que pared. [medido 15/09: girando a la DERECHA el rumbo SUBE]. Si se tuerce para el otro lado: cambiar
-const float TOL_SAQUE_ANTES            = 15.0;             // [24/11, pedido del equipo: "tolerancia entre 30 y 50"] empuja si le faltan hasta esto para GRADOS_SAQUE (45 - 15 = desde 30). Como llega desde 0, casi siempre empuja apenas pasa por aca
-const float TOL_SAQUE_DESPUES          = 5.0;              // [24/11] ...o si se paso hasta esto (45 + 5 = hasta 50)
+const float TOL_SAQUE_ANTES            = 15.0;             // [24/11, pedido del equipo: "tolerancia entre 30 y 50"] empuja si le faltan hasta esto para GRADOS_SAQUE (con 60: desde 45). Como llega desde 0, casi siempre empuja apenas pasa por aca
+const float TOL_SAQUE_DESPUES          = 5.0;              // [24/11] ...o si se paso hasta esto (con 60: hasta 65)
 const unsigned long MS_SAQUE_MAX       = 8000;             // si en este tiempo no pateo el saque, se olvida del saque y juega normal (ms)
 const int VEL_SAQUE                    = 230;              // [13/11 en la Roboliga: 255 -> 230, pedido por el equipo] [09/11: era 215] fuerza del golpe del SAQUE (probado en el TABLERO). Si se vuelca: bajar de a 10 o bajar RAMPA_SAQUE_PASO
 const int MS_SAQUE                     = 550;              // [01/12: 600 -> 550, pedido del equipo] [24/11: 900 -> 600, pedido por el equipo] [09/11: era 500] cuanto dura el golpe del saque (ms). Mas = la pelota sale mas fuerte, y el robot llega mas cerca de la linea
@@ -1363,7 +1363,7 @@ void loop() {
   // prioridad del arco recien cuentan cuando el saque termina y entra a ORBITANDO.
   else if (estado == SAQUE_GIRA) {
     float falta = diferencia(rumboSaque, rumboActual());
-    // [24/11] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES (de 30 a 50)
+    // [24/11] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES (con 60: de 45 a 65)
     float lado = (diferencia(rumboSaque, rumboCero) >= 0) ? 1.0 : -1.0;   // para que lado es el saque
     float faltaLado = falta * lado;   // + = todavia no llego, - = se paso
     if (faltaLado <= TOL_SAQUE_ANTES && faltaLado >= -TOL_SAQUE_DESPUES) {

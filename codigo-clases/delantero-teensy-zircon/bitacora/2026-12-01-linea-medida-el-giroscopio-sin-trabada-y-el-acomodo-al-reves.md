@@ -91,6 +91,42 @@ No se pudo averiguar: **en la cancha van sin cable** (es muy corto) y no hay mon
 2. **Que el robot crea que el giroscopio no anda** (sin giroscopio no patea al cero). Hoy cambió la forma de preguntarle
    (punto 2). **Cómo distinguirlo sin cable:** si a los ~10 s deja de rodear y se pone a buscar, es esta.
 
+
+### ✅ AVERIGUADO el 08/12: la causa 1 es un hueco entre dos constantes
+
+Revisando los tres numeros juntos en `partido-con-saque`:
+
+```
+para PATEAR al cero, la pelota tiene que estar a menos de   10   (TOL_ANG_LEJOS_PELOTA)
+pero rodeando, solo la recentra si se pasa de               18   (TOL_ANG_ORB_ENTRA)
+y cuando la recentra, la deja en                             9   (TOL_ANG_ORB_SALE)
+```
+
+**Entre 10 y 18 grados el robot no hace ninguna de las dos cosas:** no corrige la pelota (no llego
+a 18) y no puede patear (no bajo de 10). Rodea para siempre. Y el `SALE = 9` la deja al borde de
+los 10, asi que cualquier cosa la devuelve al hueco.
+
+**Lo abrio el cambio del 17/11:** ese dia se apreto la tolerancia de la patada de 12 a 10 y **no se
+toco el 18 de la orbita**. Antes el hueco era 12-18; quedo 10-18, mas ancho.
+
+**LA REGLA QUE FALTABA ESCRITA:** la banda que la orbita **tolera** tiene que caber dentro de la
+banda que la patada **exige**. Si la orbita permite mas desvio del que la patada acepta, queda un
+hueco donde el robot no corrige ni patea.
+
+**Arreglo propuesto, SIN HACER** (pendiente de decidir con el equipo):
+
+| constante | hoy | propuesto |
+|---|---|---|
+| `TOL_ANG_ORB_ENTRA` | 18 | **8** |
+| `TOL_ANG_ORB_SALE` | 9 | **4** |
+| `TOL_ANG_LEJOS_PELOTA` | 10 | 10 (queda) |
+
+**El costo:** recentrar mas seguido hace la orbita mas lenta, justo lo contrario de lo que se
+buscaba el 17/11. Pero una orbita un poco mas lenta que SI patea le gana a una rapida que da tres
+vueltas y no patea nunca.
+
+La causa 2 (que crea que el giroscopio no anda) sigue con el discriminador de arriba: **si a los
+~10 s deja de rodear y se pone a buscar, es esa.**
 ---
 
 ## ⚠️ Qué queda por VER

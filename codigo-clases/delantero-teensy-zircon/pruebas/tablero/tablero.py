@@ -1044,7 +1044,7 @@ class Conexion:
 VALORES_DE_MENTIRA = {
     # Los mismos con los que arranca tablero.ino [01/12: los de partido-con-saque.ino de hoy;
     # la autoprueba compara los tres archivos]
-    "VEL_PATADA": "190", "MS_PATADA": "450", "TRIM_PATADA": "5", "KP_PATADA": "6.0",
+    "VEL_PATADA": "190", "MS_PATADA": "500", "TRIM_PATADA": "1", "KP_PATADA": "3.0",
     "KD_PATADA": "0.6", "VEL_RETROCESO": "110", "MS_RETROCESO": "0", "LAZO": "1",
     "TRASERA_TRABADA": "1", "SIN_ESPERA": "1", "VEL_AVANCE": "110", "MS_PRUEBA_AVANCE": "800",
     "VEL_ESCAPE_FUERTE": "135", "MS_RETROCESO_LINEA": "210", "VEL_ORB_IMPULSO": "120",
@@ -1052,7 +1052,7 @@ VALORES_DE_MENTIRA = {
     "MS_PRUEBA_ORBITA": "3000", "SENTIDO_ORBITA": "0", "VEL_GIRO_CONTINUO": "45",
     "RAMPA_GIRO_PASO": "10", "RAMPA_GIRO_MS": "10", "MS_PRUEBA_GIRO": "2000",
     # [10/11] 8 SAQUE: los del partido con saque
-    "LADO_SAQUE": "1", "GRADOS_SAQUE": "60.0", "TOL_SAQUE_ANTES": "15.0", "TOL_SAQUE_DESPUES": "5.0",
+    "LADO_SAQUE": "1", "GRADOS_SAQUE": "60.0", "TOL_SAQUE_ANTES": "5.0", "TOL_SAQUE_DESPUES": "5.0",
     "VEL_IMPULSO_SAQUE": "120", "MS_IMPULSO_SAQUE": "160", "VEL_ORBITA_SAQUE": "55",
     "VEL_SAQUE": "230", "MS_SAQUE": "550", "RAMPA_SAQUE_PASO": "15", "TRIM_SAQUE": "10",
     "KP_SAQUE": "2.5", "KD_SAQUE": "0.0", "VEL_RETROCESO_SAQUE": "155", "MS_RETROCESO_SAQUE": "300",
@@ -3206,14 +3206,16 @@ def _autoprueba_robot_de_mentira(verificar):
     renglones = demo_resultado(8, dict(VALORES_DE_MENTIRA), random.Random(8))
     r = interpretar([x for x in renglones if x.startswith("#R")][0])
     desde, hasta = ventana_saque(r["obj"], VALORES_DE_MENTIRA)
-    verificar((desde, hasta) == (45.0, 65.0), "ventana del saque con los números del partido %r" % ((desde, hasta),))
+    _g = float(VALORES_DE_MENTIRA["GRADOS_SAQUE"])   # [08/12] la ventana sale de los numeros, no fija
+    verificar((desde, hasta) == (_g - float(VALORES_DE_MENTIRA["TOL_SAQUE_ANTES"]), _g + float(VALORES_DE_MENTIRA["TOL_SAQUE_DESPUES"])),
+              "ventana del saque con los números del partido %r" % ((desde, hasta),))
     verificar(r["mov"] == "SAQUE" and r["obj"] == -60 and desde <= -r["giro"] <= hasta and r["llego"] > 0,
               "mentira: saque a la derecha, dentro de la ventana %r" % r)
     verificar(r["nota"] in ("PROLIJO", "CASI") and any(x.startswith("#M") and x.endswith(" o") for x in renglones),
               "mentira: saque con fase o %r" % r)
     verificar(any(x.startswith("#M") and x.endswith(" f") for x in renglones), "mentira: el saque frena antes de patear")
     frases = explicar_informe(r, VALORES_DE_MENTIRA)
-    verificar(frases[0][1] == "bueno" and "entre 45 y 65" in frases[0][0], "explicar el saque en la ventana %r" % (frases[0],))
+    verificar(frases[0][1] == "bueno" and ("entre %d y %d" % (desde, hasta)) in frases[0][0], "explicar el saque en la ventana %r" % (frases[0],))   # [08/12] sin numeros fijos
     verificar(any("dentro de la ventana" in x for x in renglones), "mentira: consejo del saque en la ventana")
     pasado = interpretar(R_BUENA.replace("n=1 mov=PATADA", "n=8 mov=SAQUE") + " obj=-60.0 llego=900 vuelta=0")
     pasado["giro"] = -70.0
@@ -3394,7 +3396,8 @@ def _autoprueba_ventana(verificar):
         llegan("#CUENTA 1.5", "#CUENTA 1.0")
         v._probar()
         v._paso("TRIM_PATADA", +1)
-        verificar(cable.mandados.count("!1") == 1 and "=TRIM_PATADA 6" not in cable.mandados,
+        trim_mas = str(int(VALORES_DE_MENTIRA["TRIM_PATADA"]) + 1)   # [08/12] sale del valor de la demo, no fijo
+        verificar(cable.mandados.count("!1") == 1 and ("=TRIM_PATADA " + trim_mas) not in cable.mandados,
                   "ventana: en la cuenta no manda nada más")
         v._parar()
         verificar(cable.mandados[-1] == "x", "ventana: PARAR manda x")
@@ -3402,10 +3405,10 @@ def _autoprueba_ventana(verificar):
         llegan(*demo_resultado(1, VALORES_DE_MENTIRA, random.Random(3)))
         verificar(v.estado.modo == "ESPERA" and v.estado.informe is not None, "ventana: terminó la patada")
         v._paso("TRIM_PATADA", +1)
-        verificar(cable.mandados[-1] == "=TRIM_PATADA 6", "ventana: [+] %r" % cable.mandados[-1])
+        verificar(cable.mandados[-1] == "=TRIM_PATADA " + trim_mas, "ventana: [+] %r" % cable.mandados[-1])
         v._paso("KD_PATADA", -1)
         verificar(cable.mandados[-1] == "=KD_PATADA 0.5", "ventana: [-] con decimales %r" % cable.mandados[-1])
-        llegan("#OK TRIM_PATADA=6", "#ERROR VEL_PATADA fuera de rango: va de 60 a 255")
+        llegan("#OK TRIM_PATADA=" + trim_mas, "#ERROR VEL_PATADA fuera de rango: va de 60 a 255")
         v.filas["KP_PATADA"]["entrada"].get.return_value = "4,5"
         v._poner("KP_PATADA")
         verificar(cable.mandados[-1] == "=KP_PATADA 4.5", "ventana: la cajita con coma %r" % cable.mandados[-1])
@@ -3431,7 +3434,7 @@ def _autoprueba_ventana(verificar):
         v._paso("VEL_ORBITA_SAQUE", +1)
         verificar(cable.mandados[-1] == "=VEL_ORBITA_SAQUE 60", "ventana: [+] de la vuelta del saque %r" % cable.mandados[-1])
         v._paso("TOL_SAQUE_ANTES", -1)
-        verificar(cable.mandados[-1] == "=TOL_SAQUE_ANTES 14.0", "ventana: [-] de la ventana del saque %r" % cable.mandados[-1])
+        verificar(cable.mandados[-1] == "=TOL_SAQUE_ANTES %.1f" % (float(VALORES_DE_MENTIRA["TOL_SAQUE_ANTES"]) - 1), "ventana: [-] de la ventana del saque %r" % cable.mandados[-1])   # [08/12] sale de la demo
         v._copiar_panel()
         verificar(cable.mandados[-1] == "v", "ventana: Copiar al panel manda v")
         llegan("--- PARA COPIAR ---", "#PANEL const int TRIM_PATADA = 6;", "#FINPANEL")

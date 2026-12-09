@@ -58,7 +58,7 @@ const bool SAQUE_AL_AZAR               = true;             // [09/11] cada vez q
 const int  PROB_SAQUE_CENTRO           = 20;               // [09/11] % de las veces que patea DERECHO al arco (sin torcerse)
 const int  PROB_SAQUE_IZQUIERDA        = 40;               // [09/11] % de las veces a la IZQUIERDA. A la DERECHA va el resto: 100 - 20 - 40 = 40
 const bool SAQUE_A_LA_DERECHA          = true;             // solo con SAQUE_AL_AZAR = false: hacia que pared. [medido 15/09: girando a la DERECHA el rumbo SUBE]. Si se tuerce para el otro lado: cambiar
-const float TOL_SAQUE_ANTES            = 15.0;             // [24/11, pedido del equipo: "tolerancia entre 30 y 50"] empuja si le faltan hasta esto para GRADOS_SAQUE (con 60: desde 45). Como llega desde 0, casi siempre empuja apenas pasa por aca
+const float TOL_SAQUE_ANTES            = 5.0;              // [08/12: 15 -> 5, pedido del equipo: empuja cerca de los 60, de 55 a 65] [24/11, pedido del equipo: "tolerancia entre 30 y 50"] empuja si le faltan hasta esto para GRADOS_SAQUE (con 60: desde 45). Como llega desde 0, casi siempre empuja apenas pasa por aca
 const float TOL_SAQUE_DESPUES          = 5.0;              // [24/11] ...o si se paso hasta esto (con 60: hasta 65)
 const unsigned long MS_SAQUE_MAX       = 8000;             // si en este tiempo no pateo el saque, se olvida del saque y juega normal (ms)
 const int VEL_SAQUE                    = 230;              // [13/11 en la Roboliga: 255 -> 230, pedido por el equipo] [09/11: era 215] fuerza del golpe del SAQUE (probado en el TABLERO). Si se vuelca: bajar de a 10 o bajar RAMPA_SAQUE_PASO
@@ -96,12 +96,13 @@ const unsigned long MS_ORBITA_MAX      = 10000;            // cuanto orbita busc
 // El SAQUE no usa este: usa MS_FRENO_SAQUE.
 const int MS_FRENO_PATADA              = 0;                // [10/11] antes de la patada normal (despues de rodear) FRENA esto (ms): sin el envion de la orbita no se desvia. Mas = mas derecha, pero le da tiempo al rival. 0 = sin freno
 const int VEL_PATADA                   = 190;              // [09/11: 190 pedido por el equipo. El 08/11 se probo 170 y 190; con 190 se volcaba un poco y habia quedado en 180] fuerza del golpe. Mas = llega mas lejos, pero se levanta y vuelca mas facil
-const int MS_PATADA                    = 450;              // [24/11: era 500, ahora el del principal] cuanto dura el golpe (ms). Mas = llega mas lejos y se pasa mas cerca de la linea
-const int TRIM_PATADA                  = 5;                // [24/11: era 6, ahora el del principal] compensacion fija. Si se va siempre a la DERECHA: subir. A la IZQUIERDA: bajar
-const float KP_PATADA                  = 6.0;              // [24/11: era 5.0, ahora el del principal] corrige por GRADO torcido. Mas = corrige mas fuerte (y puede zigzaguear)
+const int MS_PATADA                    = 500;              // [08/12: 450 -> 500, pedido del equipo] [24/11: era 500, ahora el del principal] cuanto dura el golpe (ms). Mas = llega mas lejos y se pasa mas cerca de la linea
+const int TRIM_PATADA                  = 1;                // [08/12: 5 -> 1, pedido del equipo] [24/11: era 6, ahora el del principal] compensacion fija. Si se va siempre a la DERECHA: subir. A la IZQUIERDA: bajar
+const float KP_PATADA                  = 3.0;              // [08/12: 6.0 -> 3.0, pedido del equipo] [24/11: era 5.0, ahora el del principal] corrige por GRADO torcido. Mas = corrige mas fuerte (y puede zigzaguear)
 const float KD_PATADA                  = 0.6;              // [24/11: era 0.3, ahora el del principal] corrige por GRADO/SEGUNDO: frena el giro antes de que crezca (baja el pico)
 const int VEL_RETROCESO                = 110;              // [24/11: era 100, ahora el del principal] despues del golpe, marcha atras con esta fuerza...
 const int MS_RETROCESO                 = 0;                // [01/12: 700 -> 0, pedido del equipo: "sacale el retroceso de la patada". 0 = despues del golpe va directo a buscar] [24/11: era 400, ahora el del principal] ...durante esto (ms), y vuelve a buscar
+const int MS_FRENO_POST_PATADA         = 200;              // [08/12, pedido del equipo] si no retrocede (MS_RETROCESO = 0), despues del golpe se queda FRENADO esto (ms): asi no sigue empujando y no se mete en el area. 0 = va directo a buscar
 
 // ---- PUNTERIA (con el arco lejos, que es casi siempre) ----
 // 12 -> 8 el 17/11, pedido del equipo: las DOS tolerancias en 8. Esta dice
@@ -166,6 +167,21 @@ const bool GIRO_SIN_BRUJULA            = true;             // giroscopio sin bru
 const bool PATEAR_AL_RUMBO0            = true;             // plan B: si orbitando no logra patear al arco (a las VUELTAS o a MS_ORBITA_MAX), patea al rumbo cero. Necesita giroscopio
 const bool RUMBO0_ORBITANDO            = true;             // plan B orbitando (true) o girando en el lugar (false). En false NO cuenta vueltas NI usa VETO_ARCO_PROPIO
 const bool VETO_ARCO_PROPIO            = true;             // no patear al rumbo cero si la camara ve NUESTRO arco. Solo sirve con RUMBO0_ORBITANDO = true
+// CORREGIR EL CERO CON EL ARCO RIVAL. [08/12, idea del equipo]
+// Sin brujula el giroscopio se corre de a poco: con los minutos el cero se va para la izquierda.
+// Los primeros MS_CERO_FIJO usa el cero que tomo al prenderlo. Despues, cada vez que ve el arco
+// RIVAL firme (varios paquetes seguidos, no en el borde de la imagen, con el robot casi sin girar)
+// calcula hacia que rumbo esta el arco y acerca el cero un PESO_CORRIGE_CERO hacia ahi. Aunque lo
+// vea de costado: asi el cero apunta siempre a la zona del arco rival y nunca al nuestro.
+// De a poco, para que una vista equivocada casi no lo mueva. false = como antes.
+const bool CORREGIR_CERO_CON_ARCO      = true;
+const unsigned long MS_CERO_FIJO       = 30000;            // los primeros 30 s no corrige: usa el cero de arranque
+const float PESO_CORRIGE_CERO          = 0.10;             // cuanto acerca el cero cada vez (0.10 = el 10 % de la diferencia)
+const unsigned long MS_ENTRE_CORRECCIONES = 200;           // como mucho una correccion cada esto (ms)
+const int VISTAS_FIRMES_CERO           = 3;                // paquetes seguidos viendo el arco rival antes de creerle
+const float ANG_MAX_ARCO_CERO          = 30.0;             // si el arco esta mas al costado que esto (grados) no corrige: en el borde la camara mide peor
+const float GIRO_MAX_PARA_CORREGIR     = 30.0;             // si el robot gira mas rapido que esto (grados/s) no corrige: la imagen llega con atraso
+const float MAX_CORRIMIENTO_CERO       = 90.0;             // tope de seguridad: el cero nunca se aleja mas que esto del de arranque
 const bool ORBITA_CAMINO_CORTO         = true;             // elegir para que lado orbitar (true) o ir siempre para el mismo (false)
 const bool TOLERANCIA_ADAPTATIVA       = true;             // con el arco lejos, apuntar con las tolerancias de "lejos" (seccion 7)
 const bool ELEGIR_ARCO_AL_ENCENDER     = true;             // true: al prenderse mira y elige el arco (si no ve ninguno: AZUL). false: siempre AZUL. Con CARGAR-ROBOT.bat se ignora
@@ -351,6 +367,11 @@ unsigned long t_entroEstado    = 0;
 Adafruit_BNO055 bno = Adafruit_BNO055(55, 0x28);
 bool  hayGiroscopo = false;
 float rumboCero    = 0;    // hacia donde miraba al encenderse = hacia el arco rival
+float rumboCeroInicial = 0;           // [08/12] el cero que tomo al prenderlo (para el tope de la correccion)
+unsigned long t_vistaArcoUsada = 0;   // [08/12] el ultimo paquete del arco rival que se conto
+int vistasArcoSeguidas = 0;           // [08/12] paquetes seguidos viendo el arco rival
+unsigned long t_ultimaCorreccionCero = 0;
+unsigned long nCorreccionesCero = 0;
 float ultimoRumbo  = 0;
 bool          giroCaido = false;      // lo dice el propio chip, no lo adivinamos
 float         rumboAlPatear = 0;      // rumbo al empezar la patada (heading-hold)
@@ -1059,8 +1080,14 @@ void setup() {
     hayGiroscopo = arrancarGiroscopo();
     if (hayGiroscopo) {
       rumboCero = rumboActual();
+      rumboCeroInicial = rumboCero;   // [08/12]
       Serial.print("OK. Rumbo cero = "); Serial.print(rumboCero, 1);
       Serial.println(" grados (hacia donde mira AHORA)");
+      if (CORREGIR_CERO_CON_ARCO) {   // [08/12]
+        Serial.print("   desde los "); Serial.print(MS_CERO_FIJO / 1000);
+        Serial.print(" s corrige el cero de a poco cada vez que ve el arco rival (tope ");
+        Serial.print(MAX_CORRIMIENTO_CERO, 0); Serial.println(" grados)");
+      }
       Serial.println(GIRO_SIN_BRUJULA ? "   giroscopo SIN brujula (modo IMU): el cero no depende de los imanes"
                                       : "   giroscopo CON brujula (modo NDOF, el de siempre)");
     } else {
@@ -1217,10 +1244,49 @@ bool sentidoParaOrbitar() {
 
 // ===== LOOP =====
 // Orden: 1) camara  2) LINEA BLANCA, que manda sobre todo  3) el estado.
+// [08/12] Corrige el cero con el arco rival (ver CORREGIR_CERO_CON_ARCO).
+void corregirCeroConArco() {
+  if (!CORREGIR_CERO_CON_ARCO || !hayGiroscopo) return;
+  unsigned long tv = arcoT();                       // cuando llego el ultimo paquete con el arco rival
+  if (tv == 0 || tv == t_vistaArcoUsada) return;    // nada nuevo
+  vistasArcoSeguidas = (t_vistaArcoUsada != 0 && tv - t_vistaArcoUsada < 150) ? vistasArcoSeguidas + 1 : 1;
+  t_vistaArcoUsada = tv;
+  if (vistasArcoSeguidas < VISTAS_FIRMES_CERO) return;
+  if (millis() - msArranque < MS_CERO_FIJO) return;                       // los primeros 30 s, el de arranque
+  if (millis() - t_ultimaCorreccionCero < MS_ENTRE_CORRECCIONES) return;
+  if (saquePendiente || pateandoSaque || estado == SAQUE_GIRA) return;     // en el saque no
+  if (!giroscopoSano()) return;
+  float angA = anguloDe(arcoX(), arcoY());
+  if (fabs(angA) > ANG_MAX_ARCO_CERO) return;                              // en el borde de la imagen no
+  imu::Vector<3> g = bno.getVector(Adafruit_BNO055::VECTOR_GYROSCOPE);    // grados/s en los 3 ejes
+  if (sqrt(g.x() * g.x() + g.y() * g.y() + g.z() * g.z()) > GIRO_MAX_PARA_CORREGIR) return;   // girando rapido no
+  // La camara da el angulo + a la IZQUIERDA; el rumbo SUBE girando a la DERECHA (medido 15/09).
+  float rumboArco = rumboActual() - angA;
+  while (rumboArco >= 360.0) rumboArco -= 360.0;
+  while (rumboArco < 0.0)    rumboArco += 360.0;
+  float corr = diferencia(rumboCero + PESO_CORRIGE_CERO * diferencia(rumboArco, rumboCero), rumboCeroInicial);
+  if (corr >  MAX_CORRIMIENTO_CERO) corr =  MAX_CORRIMIENTO_CERO;          // tope de seguridad
+  if (corr < -MAX_CORRIMIENTO_CERO) corr = -MAX_CORRIMIENTO_CERO;
+  float nuevo = rumboCeroInicial + corr;
+  while (nuevo >= 360.0) nuevo -= 360.0;
+  while (nuevo < 0.0)    nuevo += 360.0;
+  rumboCero = nuevo;
+  t_ultimaCorreccionCero = millis();
+  nCorreccionesCero++;
+  static float corrAvisado = 0;                     // avisa cada 2 grados de corrimiento, no cada vez
+  if (fabs(corr - corrAvisado) >= 2.0) {
+    corrAvisado = corr;
+    Serial.print("... [cero] corregido con el arco: el cero esta corrido ");
+    Serial.print(corr, 1); Serial.print(" grados del de arranque (");
+    Serial.print(nCorreccionesCero); Serial.println(" correcciones)");
+  }
+}
+
 void loop() {
 
   nLoops++;
   leerCamara();
+  corregirCeroConArco();   // [08/12] el cero se corrige con el arco rival
 
   // [saque] si no lo pudo patear a tiempo (o se cayo el giroscopio), juega normal
   if (saquePendiente && (millis() - t_inicioSaque > MS_SAQUE_MAX || !giroscopoSano())) {
@@ -1344,15 +1410,22 @@ void loop() {
       Serial.print(" grados (pico "); Serial.print(picoEnCurso, 1);
       Serial.println(conLazo ? ")" : ")  [SIN LAZO: trim fijo solo]");
       picoEnCurso = 0;
-      // [01/12] con el retroceso en 0 va directo a buscar (sin pasar por PATEA_ATRAS)
-      cambiarA((pateandoSaque ? MS_RETROCESO_SAQUE : MS_RETROCESO) > 0 ? PATEA_ATRAS : BUSCANDO);
+      // [01/12] con el retroceso en 0 no retrocede. [08/12] pero frena MS_FRENO_POST_PATADA (en PATEA_ATRAS)
+      bool despues = ((pateandoSaque ? MS_RETROCESO_SAQUE : MS_RETROCESO) > 0) || (MS_FRENO_POST_PATADA > 0);
+      cambiarA(despues ? PATEA_ATRAS : BUSCANDO);
     }
   }
 
   // ---- PATEA_ATRAS: marcha atras, sin freno en el medio ----
   else if (estado == PATEA_ATRAS) {
-    retroceder(retrocesoDeSaque ? VEL_RETROCESO_SAQUE : VEL_RETROCESO);              // [saque]
-    if (enEstado >= (unsigned long)(retrocesoDeSaque ? MS_RETROCESO_SAQUE : MS_RETROCESO)) cambiarA(BUSCANDO);
+    unsigned long msAtras = (unsigned long)(retrocesoDeSaque ? MS_RETROCESO_SAQUE : MS_RETROCESO);
+    if (msAtras > 0) {
+      retroceder(retrocesoDeSaque ? VEL_RETROCESO_SAQUE : VEL_RETROCESO);            // [saque]
+      if (enEstado >= msAtras) cambiarA(BUSCANDO);
+    } else {
+      frenar();                       // [08/12] sin retroceso: quieto un rato, no sigue empujando hacia el area
+      if (enEstado >= (unsigned long)MS_FRENO_POST_PATADA) cambiarA(BUSCANDO);
+    }
   }
 
   // ---- [saque] SAQUE_GIRA: rodea la pelota A CIEGAS hasta el rumbo sorteado ----
@@ -1363,7 +1436,7 @@ void loop() {
   // prioridad del arco recien cuentan cuando el saque termina y entra a ORBITANDO.
   else if (estado == SAQUE_GIRA) {
     float falta = diferencia(rumboSaque, rumboActual());
-    // [24/11] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES (con 60: de 45 a 65)
+    // [24/11] ventana de GRADOS_SAQUE - TOL_SAQUE_ANTES a GRADOS_SAQUE + TOL_SAQUE_DESPUES (con 60 y 5/5: de 55 a 65)
     float lado = (diferencia(rumboSaque, rumboCero) >= 0) ? 1.0 : -1.0;   // para que lado es el saque
     float faltaLado = falta * lado;   // + = todavia no llego, - = se paso
     if (faltaLado <= TOL_SAQUE_ANTES && faltaLado >= -TOL_SAQUE_DESPUES) {
@@ -1767,6 +1840,11 @@ void loop() {
       Serial.print("  rumbo=");
       if (giroscopoSano()) Serial.print(r, 0);
       else                 Serial.print("CAIDO");
+      if (CORREGIR_CERO_CON_ARCO) {   // [08/12]
+        Serial.print("  cero="); Serial.print(rumboCero, 0);
+        Serial.print(" (corrido "); Serial.print(diferencia(rumboCero, rumboCeroInicial), 0);
+        Serial.print(", "); Serial.print(nCorreccionesCero); Serial.print(" correcciones)");
+      }
     }
     Serial.println();
 

@@ -199,9 +199,9 @@ const unsigned long BAUDIOS = 19200;
 
 // ---------- 1 PATADA ----------
 int   VEL_PATADA       = 190;   // del partido con saque (01/12). Fuerza del golpe
-int   MS_PATADA        = 450;   // del partido con saque (01/12). Cuanto dura el golpe (ms)
-int   TRIM_PATADA      = 5;     // del partido con saque (01/12). Se va a la DERECHA: subir
-float KP_PATADA        = 6.0;   // del partido con saque (01/12). Corrige por GRADO torcido
+int   MS_PATADA        = 500;   // del partido con saque (08/12). Cuanto dura el golpe (ms)
+int   TRIM_PATADA      = 1;     // del partido con saque (08/12). Se va a la DERECHA: subir
+float KP_PATADA        = 3.0;   // del partido con saque (08/12). Corrige por GRADO torcido
 float KD_PATADA        = 0.6;   // del partido con saque (01/12). Corrige por GRADO/SEGUNDO
 int   VEL_RETROCESO    = 110;   // del partido con saque (01/12). Marcha atras despues del golpe...
 int   MS_RETROCESO     = 0;     // del partido con saque (01/12). ...durante esto (ms). 0 = NO retrocede
@@ -241,7 +241,7 @@ int           MS_PRUEBA_GIRO    = 2000;  // solo de esta prueba. Cuanto gira (ms
 // En el partido el lado se sortea; aca se elige.
 int   LADO_SAQUE          = 1;      // solo de esta prueba. -1 = IZQUIERDA, 0 = CENTRO (patea derecho), 1 = DERECHA
 float GRADOS_SAQUE        = 60.0;   // del partido con saque. Cuanto se tuerce hacia la pared antes de patear
-float TOL_SAQUE_ANTES     = 15.0;   // del partido con saque [01/12]. Patea si le faltan hasta esto para GRADOS_SAQUE...
+float TOL_SAQUE_ANTES     = 5.0;    // del partido con saque [08/12]. Patea si le faltan hasta esto para GRADOS_SAQUE...
 float TOL_SAQUE_DESPUES   = 5.0;    // del partido con saque [01/12]. ...o si se paso hasta esto (era TOL_SAQUE, igual para los dos lados)
 int   VEL_IMPULSO_SAQUE   = 120;    // del partido con saque [01/12]. Golpe de arranque de la vuelta del saque...
 int   MS_IMPULSO_SAQUE    = 160;    // del partido con saque [01/12]. ...cuanto dura (ms) (antes: los de la orbita normal)

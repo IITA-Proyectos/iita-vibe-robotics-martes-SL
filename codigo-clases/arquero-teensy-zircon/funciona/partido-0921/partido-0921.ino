@@ -337,7 +337,7 @@ const char* VERSION_PARTIDO = "0921k";   // 10/11: la 0921j + la BARRIDA (ver el
 // NO) y quedo pegado cuando se armo la 0921i encima. Con ese sello, una 0921i con
 // OTROS valores (la de la manana, con la patrulla por la linea prendida) se podia
 // confundir con esta. Estos valores (los de ebb5518) son los de fabrica del tablero.
-const char* SELLO = "20261201-205556";
+const char* SELLO = "20261208-203410";
 unsigned long t_ultimaVersion = 0;     // la ultima vez que se mando la linea
 
 
@@ -444,7 +444,7 @@ int potenciaRetroceso = 110;
 // 2026-11-10 (0921j): 533 -> 666, con potenciaDespeje 160 (la estrategia 2).
 // Es la misma cuenta que la tecnica challenge: a menos fuerza, mas tiempo,
 // para llegar a los mismos ~50 cm. 🚨 umbralCm nunca mas grande que lo que llega la ida.
-int msAdelante        = 533;     // ~50 cm a 160. 2026-11-03: se probo 600 y el equipo lo volvio a 533
+int msAdelante        = 425;     // ~50 cm a 160. 2026-11-03: se probo 600 y el equipo lo volvio a 533
 int msAdelanteChico   = 133;     // 10 cm
 // 🚨 2026-09-15 — CANCHA NUEVA, UMBRAL NUEVO. Era 620.
 //
@@ -481,7 +481,7 @@ int umbralBlanco      = 425;     // medido en cancha el 2026-09-15
 // cancha — que salga a despejar con la pelota mas cerca. En la cancha
 // nueva, que es mas chica, salir a buscarla a 30 cm era salir demasiado.
 // 2026-09-21: 20 -> 30 cm a pedido del equipo, junto con la ida (+10 cm).
-float umbralCm        = 30.0;    // cm REALES: despeja si esta a esto o menos
+float umbralCm        = 25.0;    // cm REALES: despeja si esta a esto o menos
 
 // Cuan de frente tiene que estar la pelota para disparar. 15 de camara /
 // 2,87 = 5,2 cm reales: es lo mismo que venia haciendo.
@@ -560,6 +560,28 @@ float kpPersecucion = 6.0;
 // primer sospechoso es ese: la salida es BAJAR potenciaDespeje para
 // dejarle lugar al volantazo.
 const int PWM_MAX_PERSECUCION = 60;
+
+// 08/12: LA ANTICIPACION (idea del equipo): "que el robot en vez de usar la
+// camara use el movimiento del motor ... desde que la pelota esta a 50 cm y
+// acercandose, al momento de despejar vaya calculando para despejar en
+// diagonal e interceptar la pelota". El problema que vieron: el robot sale
+// DERECHO y la pelota, que venia cruzando en diagonal, ya no esta ahi.
+// Mientras sigue la pelota de costado (SIGUIENDO) se lleva un PROMEDIO de
+// para que lado, y con cuanta fuerza, se viene moviendo (es la camara, pero
+// suavizada por el propio movimiento). Al salir a despejar se le SUMA a la
+// ida esa diagonal: si venia corriendose a la derecha, sale en diagonal a la
+// derecha, a donde va a estar la pelota.
+//   Si la pelota igual le pasa por el costado (llega tarde): SUBIR
+//   FACTOR_ANTICIPAR (0.7). Si se pasa para el lado de la pelota: BAJARLO
+//   (0.3). false = como antes (sale derecho).
+bool  anticiparEnElDespeje = true;
+const float FACTOR_ANTICIPAR = 1.0;             // parte de la fuerza de costado promedio que va a la ida
+const int   PWM_MAX_ANTICIPAR = 150;             // nunca mas costado que esto por la anticipacion
+const unsigned long MS_PROMEDIO_LATERAL = 400;  // el promedio mira mas o menos el ultimo medio segundo
+float lateralReciente = 0;          // el promedio: + = a la derecha (fuerza)
+unsigned long t_lateralReciente = 0;
+int lateralAnticipado = 0;          // lo que se le suma a la ida de ESTE despeje
+
 
 const unsigned long MS_PAUSA_MEDIO   = 300;     // espera MINIMA entre la ida y la vuelta. 2026-11-03: 150 -> 300, pedido del equipo ("para quedarse quieto y retroceder mas prolijo")
 // 2026-11-03: 1200 -> 1500, cuando la ida subio a 600 ms (~57 cm). La vuelta
@@ -643,6 +665,10 @@ int pisoRampaIda = 0;
 bool rampaEnCadaMotor = true;
 const int PASO_RAMPA_RUEDA = 10;            // cuanto sube cada rueda...
 const unsigned long MS_RAMPA_RUEDA = 15;    // ...cada este tiempo. 24/11: 10 -> 20 -> 15, pedido del equipo (10 cada 15 ms = de 0 a 220 en 0,33 s)
+// 08/12, pedido del equipo: "solo en la ida del despeje 10 cada 5 ms, lo demas lento
+// como esta". La IDA sube con esta (de 0 a 220 en 0,11 s); enderezarse, la vuelta
+// y la barrida siguen con MS_RAMPA_RUEDA.
+const unsigned long MS_RAMPA_RUEDA_IDA = 15;
 // El correrse hacia la pelota (kpPersecucion, PWM_MAX_PERSECUCION) sube en
 // el MISMO tiempo que el avance: asi la direccion no cambia mientras
 // arranca, y no hay tiron de costado al salir.
@@ -1685,8 +1711,14 @@ int pasoRueda(int actual, int objetivo, bool toca) {
 
 // Como aplicar(), pero cada rueda llega a su fuerza con su propia rampa.
 void aplicarSuave(int v1, int v2, int v3) {
+  aplicarSuaveCon(v1, v2, v3, MS_RAMPA_RUEDA);
+}
+
+// Lo mismo, con otro tiempo de rampa (08/12: la ida del despeje sube cada
+// MS_RAMPA_RUEDA_IDA).
+void aplicarSuaveCon(int v1, int v2, int v3, unsigned long msRampa) {
   unsigned long ahora = millis();
-  bool toca = (ahora - t_rampaRuedas >= MS_RAMPA_RUEDA);
+  bool toca = (ahora - t_rampaRuedas >= msRampa);
   if (toca) t_rampaRuedas = ahora;
   ruedaActual[0] = pasoRueda(ruedaActual[0], v1, toca);
   ruedaActual[1] = pasoRueda(ruedaActual[1], v2, toca);
@@ -1959,7 +1991,7 @@ void avanzarPersiguiendoSuave(int potencia, int lateral) {
   int fr = (lateral * LADO_FRENTE)  / 100;
   int tr = (lateral * LADO_TRASERA) / 100;
 
-  aplicarSuave(+potencia + fr + c, -potencia + fr + c, -tr + c);
+  aplicarSuaveCon(+potencia + fr + c, -potencia + fr + c, -tr + c, MS_RAMPA_RUEDA_IDA);   // 08/12: la ida, mas rapida
 }
 
 void atrasControlado(int potencia) {
@@ -2447,6 +2479,24 @@ bool barridaPisoElLateral(int lado) {
 // Se llama cuando la camara ya dijo 3 cuadros seguidos que la pelota esta
 // cerca y de frente. Aca se decide el ANGULO y, sobre todo, SI SALIR.
 // Devuelve true si arranco el despeje.
+// 08/12: LA ANTICIPACION (ver anticiparEnElDespeje).
+// Anota la fuerza de costado de ahora (+ = derecha, 0 = quieto) en el promedio.
+void anotarLateral(int s, unsigned long ahora) {
+  unsigned long dt = ahora - t_lateralReciente;
+  t_lateralReciente = ahora;
+  if (dt > 1000) { lateralReciente = s; return; }   // hacia rato que no se anotaba
+  float a = (float)dt / (float)(MS_PROMEDIO_LATERAL + dt);
+  lateralReciente += a * ((float)s - lateralReciente);
+}
+
+// El promedio de ahora (se va olvidando si hace rato que no se anota).
+float lateralPromedio(unsigned long ahora) {
+  if (t_lateralReciente == 0) return 0;
+  unsigned long dt = ahora - t_lateralReciente;
+  if (dt > 1000) return 0;
+  return lateralReciente * (float)MS_PROMEDIO_LATERAL / (float)(MS_PROMEDIO_LATERAL + dt);
+}
+
 bool intentarDespejar(unsigned long ahora) {
   int avance = potenciaDespeje;
   int lateral = 0;
@@ -2461,6 +2511,14 @@ bool intentarDespejar(unsigned long ahora) {
   }
 
   lateralDelDespeje  = lateral;
+  // 08/12: LA ANTICIPACION (ver arriba): la diagonal de hacia donde venia.
+  lateralAnticipado = 0;
+  if (anticiparEnElDespeje) {
+    int a = (int)(lateralPromedio(ahora) * FACTOR_ANTICIPAR);
+    if (a >  PWM_MAX_ANTICIPAR) a =  PWM_MAX_ANTICIPAR;
+    if (a < -PWM_MAX_ANTICIPAR) a = -PWM_MAX_ANTICIPAR;
+    lateralAnticipado = a;
+  }
   pwmAvanceDespeje   = avance;
   msIdaDespeje       = msIda;
 
@@ -3202,6 +3260,7 @@ void loop() {
       // esto el robot tiembla persiguiendo el ruido de la camara.
       if (fabs(desvio) < ZONA_MUERTA_PELOTA) {
         parar();
+        anotarLateral(0, ahora);   // 08/12: quieto = 0 en el promedio de la anticipacion
         // 🚨 2026-09-01: FALTABA ESTO, y era una fuente de torceduras.
         // Sin reiniciar la rampa, el proximo arranque salia A FONDO DE
         // GOLPE — justo lo que hace patinar las ruedas y torcer al robot.
@@ -3265,6 +3324,7 @@ void loop() {
         }
       }
 
+      anotarLateral(hayQueIrDerecha ? fuerza : -fuerza, ahora);   // 08/12: para la anticipacion
       moverDeCostado(hayQueIrDerecha ? fuerza : -fuerza);
       break;
     }
@@ -3293,13 +3353,18 @@ void loop() {
       // pedia mucho costado, se achicaron LOS DOS JUNTOS para que la
       // direccion siga siendo la calculada. Por eso la ida tambien se
       // estira, para recorrer los mismos centimetros.
+      // 08/12: + LA ANTICIPACION (hacia donde venia moviendose siguiendo la pelota).
+      lateral += lateralAnticipado;
+      if (lateral >  PWM_MAX_PERSECUCION + PWM_MAX_ANTICIPAR) lateral =  PWM_MAX_PERSECUCION + PWM_MAX_ANTICIPAR;
+      if (lateral < -(PWM_MAX_PERSECUCION + PWM_MAX_ANTICIPAR)) lateral = -(PWM_MAX_PERSECUCION + PWM_MAX_ANTICIPAR);
+
       if (rampaEnCadaMotor) {
         // 0921j (la ida de la estrategia 2): el costado sube en el MISMO
         // tiempo que tardan las ruedas de adelante en llegar al avance
         // (160 / 10 x 10 ms = 160 ms). Asi la direccion no cambia mientras
         // arranca, y no hay tiron de costado al salir. Despues, la rampa de
         // cada motor le pone la suba a todo lo que le llega a cada rueda.
-        unsigned long msSubida = (unsigned long)(pwmAvanceDespeje / PASO_RAMPA_RUEDA) * MS_RAMPA_RUEDA;
+        unsigned long msSubida = (unsigned long)(pwmAvanceDespeje / PASO_RAMPA_RUEDA) * MS_RAMPA_RUEDA_IDA;   // 08/12: la ida sube con su propia rampa
         unsigned long dt = ahora - t_fase;
         if (msSubida > 0 && dt < msSubida) lateral = (int)((long)lateral * (long)dt / (long)msSubida);
         avanzarPersiguiendoSuave(pwmAvanceDespeje, lateral);

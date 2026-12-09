@@ -1812,7 +1812,7 @@ void pasoDelPartido(unsigned long ahora) {
 //   🚨 SI EL DESPEJE DEL PARTIDO CAMBIA, CAMBIARLO ACA TAMBIEN.
 
 const int           POTENCIA_DESPEJE_0921K    = 220;   // potenciaDespeje del partido. 24/11 20:16: 200 -> 220
-const int           MS_ADELANTE_0921K         = 533;   // msAdelante del partido
+const int           MS_ADELANTE_0921K         = 370;   // msAdelante del partido (08/12: 533 -> 370, ~35 cm a 220)
 const int           MS_EMPUJON_FINAL_0921K    = 450;   // msEmpujonFinal del partido (~15 cm a 100)
 const unsigned long MS_EXTRA_EMPUJON_DESPEJE  = 70;    // 3 cm mas de empujoncito, SOLO despues del despeje
 const unsigned long MS_PAUSA_MEDIO_0921K      = 300;   // espera MINIMA entre la ida y la vuelta
@@ -1821,6 +1821,7 @@ const float         GRADOS_PLANO              = 1.5;   // "plano" = a esto o men
 const unsigned long MS_PLANO_SOSTENIDO        = 100;   // ...y quedarse asi este tiempo
 const unsigned long MS_MAX_ESPERA_PLANO       = 800;   // tope: a los 800 ms vuelve igual
 const int           PASO_RAMPA_RUEDA          = 10;    // la rampa de CADA motor: sube 10...
+const unsigned long MS_RAMPA_RUEDA_IDA        = 10;    // 08/12: la IDA tiene su propia rampa (10 cada 10 ms), como el partido
 const unsigned long MS_RAMPA_RUEDA            = 15;    // ...cada 15 ms (24/11 en el partido: 10 -> 20 a las 20:16, 20 -> 15 a las 20:24)
 const bool          enderezarAntesDeVolver    = true;
 const float         GRADOS_DERECHO            = 3.0;   // "derecho" = a esto o menos del rumbo del arranque
@@ -1858,8 +1859,13 @@ int pasoRueda(int actual, int objetivo, bool toca) {
 
 // Como aplicar(), pero cada rueda llega a su fuerza con su propia rampa.
 void aplicarSuave(int v1, int v2, int v3) {
+  aplicarSuaveCon(v1, v2, v3, MS_RAMPA_RUEDA);
+}
+
+// Lo mismo, con otro tiempo de rampa (08/12: la ida, como el partido).
+void aplicarSuaveCon(int v1, int v2, int v3, unsigned long msRampa) {
   unsigned long ahora = millis();
-  bool toca = (ahora - t_rampaRuedas >= MS_RAMPA_RUEDA);
+  bool toca = (ahora - t_rampaRuedas >= msRampa);
   if (toca) t_rampaRuedas = ahora;
   ruedaActual[0] = pasoRueda(ruedaActual[0], v1, toca);
   ruedaActual[1] = pasoRueda(ruedaActual[1], v2, toca);
@@ -1914,7 +1920,7 @@ void avanzarPersiguiendoSuave(int potencia, int lateral) {
   int fr = (lateral * LADO_FRENTE)  / 100;
   int tr = (lateral * LADO_TRASERA) / 100;
 
-  aplicarSuave(+potencia + fr + c, -potencia + fr + c, -tr + c);
+  aplicarSuaveCon(+potencia + fr + c, -potencia + fr + c, -tr + c, MS_RAMPA_RUEDA_IDA);   // 08/12: la ida con su rampa
 }
 
 // La vuelta por la misma diagonal, con la rampa de CADA motor.
@@ -1960,7 +1966,7 @@ void pasoDelDespejeDeHoy(unsigned long ahora) {
       // partido solo SIN pelota adelante. El costado sube en el MISMO
       // tiempo que el avance (con 0 no cambia nada, se deja como el partido).
       int lateral = lateralDelDespeje;
-      unsigned long msSubida = (unsigned long)(pwmAvanceDespeje / PASO_RAMPA_RUEDA) * MS_RAMPA_RUEDA;
+      unsigned long msSubida = (unsigned long)(pwmAvanceDespeje / PASO_RAMPA_RUEDA) * MS_RAMPA_RUEDA_IDA;
       unsigned long dt = ahora - t_fase;
       if (msSubida > 0 && dt < msSubida) lateral = (int)((long)lateral * (long)dt / (long)msSubida);
       avanzarPersiguiendoSuave(pwmAvanceDespeje, lateral);

@@ -719,7 +719,7 @@ MIRAN_LA_LINEA = (1, 2, 3, 4, 5, 8, 9)
 # (2026-11-24) Lo que MOVIMIENTOS 6 (el despeje de hoy) tiene FIJO en tablero.ino
 # (no está en #V): los números del partido 0921k. Los usan el robot de mentira y
 # los textos. Si cambian en tablero.ino, cambiarlos acá (la autoprueba lo controla).
-DESPEJE_DEL_6 = {"POTENCIA_DESPEJE_0921K": 220, "MS_ADELANTE_0921K": 533, "MS_EMPUJON_FINAL_0921K": 450,
+DESPEJE_DEL_6 = {"POTENCIA_DESPEJE_0921K": 220, "MS_ADELANTE_0921K": 370, "MS_EMPUJON_FINAL_0921K": 450,
                  "MS_EXTRA_EMPUJON_DESPEJE": 70,
                  "MS_PAUSA_MEDIO_0921K": 300, "MS_PLANO_SOSTENIDO": 100, "MS_MAX_ESPERA_PLANO": 800,
                  "PASO_RAMPA_RUEDA": 10, "MS_RAMPA_RUEDA": 15, "MS_TOPE_ENDEREZAR": 3000,
